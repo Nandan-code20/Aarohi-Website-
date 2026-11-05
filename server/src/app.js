@@ -49,7 +49,12 @@ function createApp({ limitScale = 1 } = {}) {
   site.use(cookieParser());
   const limits = makeLimits(limitScale);
 
-  site.get('/api/health', (req, res) => res.json({ ok: true }));
+  // Health check for nginx / uptime monitors / the update script: also proves the database answers.
+  site.get('/api/health', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { db.get().prepare('SELECT 1').get(); res.json({ ok: true }); }
+    catch (e) { console.error('health check: database error', e.message); res.status(503).json({ ok: false, error: 'DATABASE' }); }
+  });
   site.use('/api', limits.api, loadUser, csrf);
   site.use('/api/auth', require('./routes/auth')(limits));
 
@@ -80,7 +85,10 @@ function createApp({ limitScale = 1 } = {}) {
   site.use('/uploads', express.static(config.uploadsDir, { maxAge: '7d', fallthrough: false }));
   const client = path.join(__dirname, '..', '..', 'client', 'dist');
   if (fs.existsSync(client)) {
-    site.use(express.static(client, { maxAge: '1h', index: false }));
+    // Vite puts a content hash in every file name under assets/, so those can be cached for a year; other files 1 hour.
+    site.use(express.static(client, { maxAge: '1h', index: false, setHeaders: (res, file) => {
+      if (/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.\w+$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } }));
     // index.html is re-read when a new website build replaces it, so updating the site needs no server restart
     const shellFile = path.join(client, 'index.html');
     let shellCache = { mtime: 0, html: '' };

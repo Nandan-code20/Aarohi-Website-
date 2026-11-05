@@ -13,7 +13,7 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 43 tests, temp DB per file
+npm test                                      # node:test + supertest, 47 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
@@ -36,6 +36,7 @@ client/src/admin/Admin.jsx all admin tabs in one file
 client/src/content/        editable wording (site.js: ORG, FAQ, BULK, LEGAL; home.js)
 client/src/motion.js       shared Motion helpers that respect reduced motion
 client/src/demo/           static preview build (vite.demo.config.js) with demo data
+deploy/                    VPS: systemd unit, nginx files, install/update/backup/run scripts (see docs/DEPLOYMENT.md)
 docs/                      DECISIONS.md (owner decisions — read before changing behaviour), DESIGN.md, DEPLOYMENT.md
 ```
 
@@ -54,7 +55,11 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Uploaded images: base64 JSON → `sharp` → WebP (EXIF stripped), 480/960/1600 px copies. `/uploads` is **public static**.
   Customer files (custom-order pictures) go to `config.privateDir` (`PRIVATE_UPLOADS_DIR`) and are served only by an admin route.
 - Prices: whole rupees (INTEGER). Public API never exposes stock numbers; prices public only when `SHOW_PRICES=true`.
-- New settings: add to `config.js` **and** `.env.example` with a comment.
+- New settings: add to `config.js` **and** `.env.example` with a comment (and `deploy/aarohi.env.example` if production needs it).
+- Production layout (VPS): code in /opt/aarohi/releases/<date> (current → live), settings /etc/aarohi/aarohi.env (linked as
+  server/.env), data /var/lib/aarohi, backups /var/backups/aarohi. The systemd unit makes everything else read-only:
+  the app must write only under DB_FILE's folder, UPLOADS_DIR and PRIVATE_UPLOADS_DIR.
+- Database changes: additive only (new tables / `ALTER TABLE ADD COLUMN` in `db.js` migrate()), so `deploy/update.sh` can roll back.
 
 ## Client conventions
 - ESM, function components + hooks, no state library (`state.jsx` context). Fetch only through `api()` in `api.js`.

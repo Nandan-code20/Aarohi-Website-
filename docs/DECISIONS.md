@@ -13,6 +13,10 @@
   server setting (GA_MEASUREMENT_ID), so no rebuild is needed. Events: whatsapp_click, enquiry_submit,
   custom_order_submit, corporate_form_submit. The privacy text changes only when analytics is on.
   Waiting for the owner: the measurement ID, retention choice, DSF approval of the new privacy wording.
+- Deployment (task E): small VPS, Ubuntu, nginx + certbot, Node 20, systemd service (no pm2), releases with automatic
+  roll-back, data in /var/lib/aarohi, nightly backups. Both addresses prepared; recommended: aarohi.dsfindia.org unless
+  WordPress moves to the same VPS (a path on www.dsfindia.org must be served by whatever serves www.dsfindia.org).
+  Waiting for the owner: which address, where WordPress is hosted, the VPS provider, SMTP details.
 
 ## Owner's answers — 29 Oct 2026
 | Q | Answer | Applied as |

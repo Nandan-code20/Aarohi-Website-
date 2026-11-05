@@ -190,3 +190,28 @@
   (no Google request before consent, decline, accept, page views without query, every event incl. a real WhatsApp
   enquiry, no personal data in events, admin not counted, withdrawal deletes cookies, no CSP errors, reduced motion);
   with GA_MEASUREMENT_ID empty: no banner, no footer link, privacy text unchanged.
+
+## Phase 2 (website features) — E. Deployment prep for a small VPS (5 Nov 2026)
+- deploy/ (new): aarohi.service (systemd: runs as user aarohi, restarts on failure, sandboxed so it can write only
+  /var/lib/aarohi and /var/backups/aarohi), aarohi.env.example (production settings with both addresses),
+  nginx/aarohi-proxy.conf (shared proxy settings, 16 MB uploads, gzip), nginx/aarohi-subdomain.conf (aarohi.dsfindia.org,
+  certbot adds HTTPS), nginx/aarohi-path.conf (www.dsfindia.org/aarohi inside the WordPress server block; ^~ so
+  WordPress's file rules cannot catch Aarohi's files), aarohi.cron (nightly backup 02:17), install.sh (user, folders,
+  settings, service, cron), update.sh (copy → build for BASE_PATH → install → back up database → switch → health
+  check → automatic roll-back if it does not answer; keeps 5 versions), backup.sh, run.sh (seed / create-admin /
+  add-testimonials / backup with the production settings).
+- Server: HOST setting (listen on 127.0.0.1 behind nginx); clean stop on SIGTERM (open requests finish, database
+  closed); /api/health also checks the database (503 if not) and is never cached; content-hashed website files cached
+  for a year (immutable); `npm run backup` (SQLite online backup → one checked file, mode 600, old copies pruned).
+- docs/DEPLOYMENT.md rewritten for the VPS: choosing the address (recommendation), VPS preparation, install, nginx
+  and HTTPS for both addresses, Apache/Cloudflare notes, checks after going live, everyday commands, backups incl.
+  off-site copy and restore, e-mail/SMS, Google Analytics; other hosting moved to an appendix.
+- Tests: server 47/47 (4 new: health, cache headers, backup, SIGTERM stop). Rehearsal on Ubuntu 24.04 + nginx 1.24
+  (details at the end of docs/DEPLOYMENT.md): install, first deploy, seed/admin, address A behind a stand-in WordPress
+  server block with HTTPS (WordPress unaffected, browser login with secure cookies), update with backup, broken
+  update rolled back automatically (exit 1), address B, nightly backup. Found and fixed during it: database backups
+  left -wal/-shm files beside them; update.sh now confirms the site answers again after rolling back.
+- Not tested: certbot (needs the real domain), the systemd sandbox at run time (no systemd in the test machine), real SMTP.
+- Files: deploy/* (new), server/src/index.js, server/src/config.js, server/src/app.js, server/scripts/backup.js (new),
+  server/test/deploy.test.js (new), server/package.json, server/.env.example, docs/DEPLOYMENT.md, docs/DECISIONS.md,
+  README.md, CLAUDE.md.

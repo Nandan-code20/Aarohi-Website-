@@ -9,6 +9,8 @@ const root = path.join(__dirname, '..');
 const config = {
   nodeEnv: env('NODE_ENV', 'development'),
   port: Number(env('PORT', 3000)),
+  // Address to listen on. On a VPS behind nginx use 127.0.0.1 so the app is reachable only through nginx.
+  host: env('HOST', undefined),
   // Public address of the site, used in e-mail links. Set to https://your-domain in production.
   // Public address of the site INCLUDING its path, used in e-mail links and link previews.
   // Production: https://www.dsfindia.org/aarohi

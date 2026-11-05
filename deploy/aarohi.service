@@ -1,0 +1,45 @@
+# systemd service for the Aarohi website. Installed by deploy/install.sh to /etc/systemd/system/aarohi.service.
+#   sudo systemctl status aarohi        sudo journalctl -u aarohi -f   (log, incl. e-mails while MAIL_TRANSPORT=console)
+[Unit]
+Description=Aarohi website (Dream School Foundation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aarohi
+Group=aarohi
+# /opt/aarohi/current points to the live release (deploy/update.sh switches it). Settings: /etc/aarohi/aarohi.env,
+# linked into each release as server/.env.
+WorkingDirectory=/opt/aarohi/current/server
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=3
+# the app finishes open requests and closes the database on SIGTERM (max 10 s)
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# Hardening: the app can write only its data and backup folders.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/aarohi /var/backups/aarohi
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

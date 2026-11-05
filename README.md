@@ -34,7 +34,8 @@ cd ../server && npm install && cp .env.example .env
 npm run seed                                            # only on an empty database
 npm run create-admin -- admin123@gmail.com 'admin@123'  # temporary password, changed at first login
 npm start                                               # http://localhost:3000/aarohi
-npm test                                                # 43 automated tests
+npm test                                                # 47 automated tests
+npm run backup                                          # checked copy of the database (data/backups)
 ```
 
 ## Where things are
@@ -96,5 +97,7 @@ client/src/                  website (pages/, admin/, components/, styles.css, m
 docs/DESIGN.md               design system and motion rules
 plans/README.md              animation audit
 docs/DECISIONS.md            decisions, defaults, open questions
-docs/DEPLOYMENT.md           how to put it on the NGO's server
+docs/DEPLOYMENT.md           how to put it on a VPS (nginx + Node 20), step by step
+deploy/                      VPS files: install.sh, update.sh (with automatic roll-back), backup.sh, run.sh,
+                             aarohi.service (systemd), aarohi.env.example, nginx/ (subdomain or /aarohi path), aarohi.cron
 ```
