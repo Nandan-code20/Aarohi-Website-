@@ -246,3 +246,7 @@
   client/src/pages/Home.jsx, client/src/content/home.js, client/src/state.jsx, client/src/components/Layout.jsx,
   client/src/pages/Info.jsx, client/src/styles.css, deploy/aarohi.env.example, docs/DEPLOYMENT.md, docs/DECISIONS.md,
   README.md, CLAUDE.md.
+
+## Preview page (5 Nov 2026)
+- client/scripts-inline.mjs: also embeds pictures from client/public/img/site/ (home page and Custom orders photos
+  were missing from the single-file preview). Preview published as a private claude.ai page.

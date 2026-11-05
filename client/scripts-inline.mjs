@@ -11,7 +11,7 @@ const fixRefs = (text) => text
   .replace(/\.\/([\w.-]+\.woff2?)/g, (m, f) => (files.includes(f) ? uri(path.join(assetDir, f)) : m))
   .replace(/\/catalogue\/(Aarohi-Catalogue-2026\.pdf)/g, (_, f) => (process.env.CATALOGUE_PDF_URL === 'inline' ? uri(path.join('public/catalogue', f)) : process.env.CATALOGUE_PDF_URL || '__ORIGINAL_PDF_URL__'))
   // the 9 MB catalogue PDF is too big to embed in the preview page; it is uploaded to the preview's file store instead
-  .replace(/\/img\/((?:catalogue\/|original\/)?[\w.-]+\.(?:webp|png|jpg))/g, (_, f) => uri(path.join('public/img', f)))
+  .replace(/\/img\/((?:catalogue\/|original\/|site\/)?[\w.-]+\.(?:webp|png|jpg))/g, (_, f) => uri(path.join('public/img', f)))
   .replace(/\/uploads\/(p\d\d\.webp)/g, (_, f) => uri(path.join('../server/seed/photos', f)));
 html = html.replace(/<link rel="stylesheet"[^>]*href="\/assets\/([^"]+)"[^>]*>/, (_, f) => `<style>${fixRefs(fs.readFileSync(path.join(assetDir, f), 'utf8'))}</style>`);
 html = html.replace(/<script type="module" crossorigin src="\/assets\/([^"]+)"><\/script>/, (_, f) =>
