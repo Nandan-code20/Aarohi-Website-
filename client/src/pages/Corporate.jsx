@@ -47,6 +47,7 @@ export default function Corporate() {
         <div style={{ display: 'grid', gap: 12 }}>
           <h1 style={{ fontSize: 'var(--size-section)' }}>Corporate and bulk orders</h1>
           <p className="lead">Diwali gifts for a team, conference kits, event giveaways: tell us what you need and we will reply with what the artisans can make, prices and timelines. No account needed.</p>
+          <p className="small">Want something made to your own design, size or colours? Use the <Link to="/custom-orders">custom order form</Link>; you can add a picture.</p>
           {facts.length > 0 && <ul className="facts">{facts.map((x) => <li key={x}>{x}</li>)}</ul>}
         </div>
         <form className="form" onSubmit={submit} noValidate>

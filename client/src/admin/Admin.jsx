@@ -6,7 +6,7 @@ import { saveFile } from '../catalogue/save.js';
 import { useApp } from '../state.jsx';
 import { ChangePassword } from '../pages/Auth.jsx';
 
-const TABS = ['Products', 'Add', 'Enquiries', 'Bulk requests', 'Feedback', 'Spreadsheet', 'Low stock', 'Customers', 'Team', 'Change log'];
+const TABS = ['Products', 'Add', 'Enquiries', 'Bulk requests', 'Custom orders', 'Feedback', 'Spreadsheet', 'Low stock', 'Customers', 'Team', 'Change log'];
 const OWNER_TABS = ['Customers', 'Team'];   // editors do not see these
 const fmt = (s) => (s ? new Date(s).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
@@ -43,6 +43,7 @@ export default function Admin() {
         {tab === 'Add' && <Add data={data} codes={codes} reload={reload} />}
         {tab === 'Enquiries' && <Enquiries />}
         {tab === 'Bulk requests' && <BulkRequests />}
+        {tab === 'Custom orders' && <CustomOrders />}
         {tab === 'Feedback' && <FeedbackAdmin products={data ? data.products : []} />}
         {tab === 'Spreadsheet' && <Spreadsheet reload={reload} owner={user.staff_role !== 'editor'} />}
         {tab === 'Team' && <Team me={user} />}
@@ -478,6 +479,34 @@ function BulkRequests() {
   );
 }
 
+// Custom orders from the /custom-orders page. The reference picture is private: it loads only for logged-in admins.
+function CustomOrders() {
+  const { notify } = useApp();
+  const [d, err, load] = useLoad('/admin/custom-orders');
+  if (err) return <p>{err}</p>;
+  if (!d) return <p className="soft">Loading…</p>;
+  if (!d.orders.length) return <p>No custom orders yet. They come from the “Custom orders” page.</p>;
+  const set = async (ref, status) => { try { await api(`/admin/custom-orders/${ref}`, { method: 'PATCH', body: { status } }); notify(`${ref}: ${status}`); load(); } catch (e) { notify(e.message, 'bad'); } };
+  const pic = (ref) => `${BASE}/api/admin/custom-orders/${ref}/image`;
+  return (
+    <div className="table-wrap"><table className="plain stack">
+      <thead><tr><th>Reference</th><th>Date</th><th>From</th><th>Request</th><th className="r">Pieces</th><th>Needed by</th><th>Picture</th><th>Status</th></tr></thead>
+      <tbody>{d.orders.map((o) => (
+        <tr key={o.reference}>
+          <td className="num" data-label="Reference">{o.reference}</td><td className="small" data-label="Date">{fmt(o.created_at)}</td>
+          <td data-label="From" className="wide">{o.name}<div className="small"><a href={`mailto:${o.email}`}>{o.email}</a> · <a href={`https://wa.me/${o.mobile.replace('+', '')}`}>{o.mobile}</a></div></td>
+          <td data-label="Request" className="wide small"><strong>{o.product_type}</strong>{o.size && <div>Size: {o.size}</div>}{o.colours_fabric && <div>Colours / fabric: {o.colours_fabric}</div>}
+            {o.budget && <div>Budget: {o.budget}</div>}{o.notes && <div>{o.notes}</div>}</td>
+          <td className="r" data-label="Pieces">{o.quantity}</td><td className="small" data-label="Needed by">{o.needed_by || '—'}</td>
+          <td data-label="Picture">{o.has_image ? <a href={pic(o.reference)} target="_blank" rel="noopener" className="co-pic"><img src={pic(o.reference)} alt={`Reference picture for ${o.reference}`} loading="lazy" /><span className="small">Open</span></a> : <span className="small soft">None</span>}</td>
+          <td data-label="Status"><label className="visually-hidden" htmlFor={`cs-${o.reference}`}>Status</label>
+            <select id={`cs-${o.reference}`} value={o.status} onChange={(x) => set(o.reference, x.target.value)}>{d.statuses.map((st) => <option key={st}>{st}</option>)}</select></td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
 function FeedbackAdmin({ products }) {
   const { notify } = useApp();
   const [d, err, load] = useLoad('/admin/feedback');
@@ -569,6 +598,7 @@ function Spreadsheet({ reload, owner }) {
           <button className="btn small" type="button" onClick={() => dl('products')}>Products, prices and stock</button>
           <button className="btn quiet small" type="button" onClick={() => dl('enquiries')}>Enquiries</button>
           <button className="btn quiet small" type="button" onClick={() => dl('bulk')}>Bulk requests</button>
+          <button className="btn quiet small" type="button" onClick={() => dl('custom')}>Custom orders</button>
           {owner && <button className="btn quiet small" type="button" onClick={() => dl('customers')}>Customers</button>}
         </div>
       </div>

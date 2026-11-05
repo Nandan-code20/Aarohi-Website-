@@ -57,6 +57,13 @@ const EXPORTS = {
       ['E-mail', 'email', 28], ['Mobile', 'mobile', 16], ['Pieces', 'products', 40], ['Quantity', 'quantity', 10], ['Budget', 'budget', 16], ['Needed by', 'needed_by', 12],
       ['Customisation', 'customisation', 30], ['Message', 'message', 40]], rows.map((b) => ({ ...b, date: b.created_at.slice(0, 10) })));
   },
+  custom: (wb) => {
+    const rows = db.get().prepare(`SELECT * FROM custom_orders ORDER BY id DESC`).all();
+    sheet(wb, 'Custom orders', [['Reference', 'reference', 12], ['Date', 'date', 12], ['Status', 'status', 12], ['Name', 'name', 22], ['E-mail', 'email', 28],
+      ['Phone', 'mobile', 16], ['Product', 'product_type', 22], ['Size', 'size', 18], ['Colours / fabric', 'colours_fabric', 26], ['Quantity', 'quantity', 10],
+      ['Needed by', 'needed_by', 12], ['Budget', 'budget', 16], ['Notes', 'notes', 40], ['Picture', 'pic', 8]],
+      rows.map((o) => ({ ...o, date: o.created_at.slice(0, 10), pic: o.image ? 'yes' : 'no' })));
+  },
   customers: (wb) => {
     const rows = db.get().prepare(`SELECT * FROM users WHERE role='customer' AND is_disabled=0 ORDER BY id DESC`).all();
     sheet(wb, 'Customers', [['Name', 'full_name', 26], ['E-mail', 'email', 30], ['Mobile', 'mobile', 16], ['Mobile confirmed', 'mob', 16], ['E-mail confirmed', 'em', 16], ['Registered', 'date', 12]],
@@ -108,7 +115,7 @@ module.exports = function teamRoutes() {
   const r = express.Router();
 
   // ----- spreadsheets -----
-  r.get('/export/:what(products|enquiries|bulk|customers)', async (req, res, next) => {
+  r.get('/export/:what(products|enquiries|bulk|custom|customers)', async (req, res, next) => {
     try {
       if (req.params.what === 'customers' && !isOwner(req.user)) return res.status(403).json({ error: 'OWNER_ONLY', message: 'Only owners can download the customer list.' });
       const wb = new ExcelJS.Workbook(); wb.creator = 'Aarohi website';

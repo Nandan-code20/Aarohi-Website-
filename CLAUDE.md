@@ -13,7 +13,7 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 37 tests, temp DB per file
+npm test                                      # node:test + supertest, 41 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
@@ -52,6 +52,7 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - All POST/PATCH need the `X-CSRF-Token` header (= `aarohi_csrf` cookie). Tests use `client(app)` from `test/helpers.js`.
 - Everything is under `config.basePath` (`/aarohi`); cookies are scoped to it. Never hard-code `/aarohi` — use `BASE_PATH`/`APP_URL`.
 - Uploaded images: base64 JSON → `sharp` → WebP (EXIF stripped), 480/960/1600 px copies. `/uploads` is **public static**.
+  Customer files (custom-order pictures) go to `config.privateDir` (`PRIVATE_UPLOADS_DIR`) and are served only by an admin route.
 - Prices: whole rupees (INTEGER). Public API never exposes stock numbers; prices public only when `SHOW_PRICES=true`.
 - New settings: add to `config.js` **and** `.env.example` with a comment.
 

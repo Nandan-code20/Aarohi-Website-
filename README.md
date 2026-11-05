@@ -34,7 +34,7 @@ cd ../server && npm install && cp .env.example .env
 npm run seed                                            # only on an empty database
 npm run create-admin -- admin123@gmail.com 'admin@123'  # temporary password, changed at first login
 npm start                                               # http://localhost:3000/aarohi
-npm test                                                # 37 automated tests
+npm test                                                # 41 automated tests
 ```
 
 ## Where things are
@@ -56,6 +56,7 @@ npm test                                                # 37 automated tests
 | Fabric and colour | Admin → **Products**: **Fabric** and **Colour** boxes on each variant (comma-separated, e.g. “Cotton, Zari”), or the Fabric / Colour columns of the products spreadsheet. They feed the home-page Fabric and Colour filters, which appear once a product has a value. |
 | Occasions and slideshow | Admin → **Products**: “Occasions” tags feed the home-page occasion filter; “Front-page slideshow position” picks the slideshow pieces. |
 | Google | `https://www.dsfindia.org/aarohi/sitemap.xml`: submit it in Google Search Console. Product pages carry product data for Google. |
+| Custom orders | Website → **Custom orders** (`/custom-orders`, no account needed): how it works, ideas, form with an optional reference picture. Admin → **Custom orders**: see them, open the picture, set a status; Excel download under **Spreadsheet**. The team e-mail has the picture attached. Pictures are private (`PRIVATE_UPLOADS_DIR`), never on the public site. Page wording: `client/src/content/custom.js`. |
 | Corporate and bulk requests | Website → **Corporate orders** (no account needed). Admin → **Bulk requests** to see them and set a status. |
 | Privacy policy, terms | `/privacy`, `/terms`. Drafts written from what the site does; DSF must approve them (set `LEGAL.approved` in `site.js`). |
 | Enquiries | Admin → **Enquiries** (status: New, Contacted, Confirmed, Completed, Cancelled). Customers see theirs under **Account**. |
@@ -65,7 +66,7 @@ While changing the website code: keep `npm start` running in `server/`, run `npm
 ## API
 All POST/PATCH requests need the header `X-CSRF-Token` with the value of the `aarohi_csrf` cookie.
 
-Public: `GET /api/products`, `GET /api/products/:slug`, `GET /api/config`, `GET /api/health`
+Public: `GET /api/products`, `GET /api/products/:slug`, `GET /api/config`, `GET /api/health`, `POST /api/bulk-enquiries`, `GET /api/custom-orders/options`, `POST /api/custom-orders`
 
 Customer: `GET|POST /api/wishlist`, `PATCH|DELETE /api/wishlist/:id`, `GET|POST /api/enquiries`
 
@@ -76,7 +77,7 @@ Admin: `GET /api/admin/products[?include_deleted=1]`, `POST /api/admin/products`
 `POST /api/admin/products/:slug/variants`, `PATCH /api/admin/variants/:AAR-code`,
 `POST /api/admin/variants/:AAR-code/{publish|unpublish|archive|restore|delete}`,
 `GET /api/admin/next-ids?product=&design=&modifiers=`, `GET|POST /api/admin/sku-codes`,
-`POST /api/admin/{variants/:code|products/:slug}/photo`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:ref`, `GET /api/admin/low-stock`, `GET /api/admin/customers`, `GET /api/admin/change-log?entity=&ref=`
+`POST /api/admin/{variants/:code|products/:slug}/photo`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:ref`, `GET /api/admin/custom-orders`, `GET /api/admin/custom-orders/:ref/image`, `PATCH /api/admin/custom-orders/:ref`, `GET /api/admin/low-stock`, `GET /api/admin/customers`, `GET /api/admin/change-log?entity=&ref=`
 
 ## Files
 ```

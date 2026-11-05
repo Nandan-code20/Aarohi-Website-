@@ -26,6 +26,7 @@ const NAV = [
   { to: '/', label: 'Collection', end: true },
   { to: '/about', label: 'About' },
   { to: '/corporate-orders', label: 'Corporate orders' },
+  { to: '/custom-orders', label: 'Custom orders' },
   { to: '/how-ordering-works', label: 'How ordering works' },
   { to: '/feedback', label: 'Feedback' },
   { to: '/contact', label: 'Contact' },
@@ -239,6 +240,7 @@ export function Footer() {
           <h2>Orders</h2>
           <ul>
             <li><Link to="/corporate-orders">Corporate and bulk orders</Link></li>
+            <li><Link to="/custom-orders">Custom orders</Link></li>
             <li><Link to="/enquiry-list">Your enquiry list</Link></li>
             <li>{user ? <Link to={user.role === 'admin' ? '/admin' : '/account'}>{user.role === 'admin' ? 'Admin' : 'Your account'}</Link> : <Link to="/login">Log in or create an account</Link>}</li>
             <li><a href="https://www.dsfindia.org/">Dream School Foundation</a></li>

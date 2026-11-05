@@ -47,5 +47,5 @@ export const BULK = {
 };
 
 // Privacy policy and terms: draft written from what the website actually does. Have DSF approve them.
-export const LEGAL = { lastUpdated: '2 November 2026', approved: false, retention: null /* e.g. '3 years after your last enquiry' */,
+export const LEGAL = { lastUpdated: '5 November 2026', approved: false, retention: null /* e.g. '3 years after your last enquiry' */,
   basedOn: 'Adapted for Aarohi from the privacy policy and terms of www.dsfindia.org' };

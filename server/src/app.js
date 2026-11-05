@@ -31,9 +31,11 @@ function createApp({ limitScale = 1 } = {}) {
   } } }));
   // photo uploads (admin) carry an image as base64, so they get a larger body limit than everything else
   const smallJson = express.json({ limit: '200kb' }), photoJson = express.json({ limit: '15mb' });
+  const customJson = express.json({ limit: '8mb' });   // custom-order form with a reference image (max 5 MB, sent as base64)
   // Everything lives under BASE_PATH (/aarohi on dsfindia.org); the rest of the domain belongs to WordPress.
   const site = express.Router();
-  site.use((req, res, next) => (/^\/api\/admin\/(variants|products)\/[\w-]+\/photo$/.test(req.path) ? photoJson : smallJson)(req, res, next));
+  site.use((req, res, next) => (/^\/api\/admin\/(variants|products)\/[\w-]+\/photo$/.test(req.path) ? photoJson
+    : req.path === '/api/custom-orders' ? customJson : smallJson)(req, res, next));
   site.use(cookieParser());
   const limits = makeLimits(limitScale);
 
@@ -52,11 +54,12 @@ function createApp({ limitScale = 1 } = {}) {
 
   site.use('/api', require('./routes/customer')(limits));
   site.use('/api', require('./routes/bulk')(limits));
+  site.use('/api', require('./routes/custom')(limits));
   site.use('/api', require('./routes/feedback')(limits));
-  site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/feedback').admin(), require('./routes/team')());
+  site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/custom').admin(), require('./routes/feedback').admin(), require('./routes/team')());
 
   site.get('/sitemap.xml', (req, res) => {
-    const urls = ['', '/about', '/how-ordering-works', '/corporate-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];
+    const urls = ['', '/about', '/how-ordering-works', '/corporate-orders', '/custom-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
       + urls.map((u) => `  <url><loc>${config.appUrl}${u}</loc></url>`).join('\n') + '\n</urlset>\n');
   });
@@ -121,7 +124,8 @@ function createApp({ limitScale = 1 } = {}) {
     if (status && status >= 400 && status < 500 && !req.path.startsWith((config.basePath || '') + '/api/')) {
       return res.status(status === 403 ? 404 : status).type('text').send('Not found');   // e.g. /uploads/ or ../ tricks
     }
-    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE', message: 'That file is too large. Photos can be up to 10 MB.' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE', message: req.path.endsWith('/custom-orders')
+      ? 'The reference picture is too large. It can be up to 5 MB.' : 'That file is too large. Photos can be up to 10 MB.' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'BAD_JSON', message: 'Invalid request body.' });
     console.error(err);
     res.status(500).json({ error: 'SERVER_ERROR', message: 'Something went wrong. Please try again.' });

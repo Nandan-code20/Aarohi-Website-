@@ -2,6 +2,8 @@
 // without a server: same routes, same answers, same rules, data kept in memory (resets on reload).
 // E-mails and SMS codes go to the on-screen demo inbox instead of being sent.
 import seed from './demo-data.json';
+// same list as server/src/routes/custom.js PRODUCT_TYPES
+const CUSTOM_TYPES = ['Tote bag', 'Sling bag', 'Laptop or tab sleeve', 'Pouch or purse', 'Travel kit', 'Diary or file folder', 'Table linen', 'Festive décor (diya, thorana)', 'Gift set', 'Something else'];
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -253,6 +255,24 @@ async function route(method, path, body = {}) {
     deliver({ kind: 'email', to: body.email, subject: `We received your Aarohi bulk request ${reference}`, text: `${body.products}\nQuantity: ${body.quantity}` });
     return { reference, whatsapp_url: `https://wa.me/?text=${encodeURIComponent(`Hello Aarohi, I sent a bulk request (${reference}).`)}` };
   }
+  // custom orders (preview: the reference picture is not kept)
+  if (p === '/custom-orders/options' && method === 'GET') return { product_types: CUSTOM_TYPES };
+  if (p === '/custom-orders' && method === 'POST') {
+    const fields = [];
+    if (!body.name || body.name.trim().length < 2) fields.push({ field: 'name', message: 'Enter your name' });
+    const mobile = normaliseMobile(body.mobile); if (!mobile) fields.push({ field: 'mobile', message: 'Enter a valid phone number (10 digits, or +country code).' });
+    if (!emailOk(body.email)) fields.push({ field: 'email', message: 'Enter a valid e-mail address' });
+    if (!CUSTOM_TYPES.includes(body.product_type)) fields.push({ field: 'product_type', message: 'Choose what you would like made' });
+    if (!(Number(body.quantity) >= 1)) fields.push({ field: 'quantity', message: 'Enter how many pieces' });
+    if (body.consent !== true) fields.push({ field: 'consent', message: 'Please agree to the privacy policy so we can reply' });
+    if (fields.length) err(400, 'VALIDATION', fields[0].message, fields);
+    const reference = 'CO-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+    S.custom = S.custom || [];
+    S.custom.unshift({ reference, name: body.name, email: body.email, mobile, product_type: body.product_type, size: body.size || null, colours_fabric: body.colours_fabric || null,
+      quantity: Number(body.quantity), needed_by: body.needed_by || null, budget: body.budget || null, notes: body.notes || null, has_image: false, status: 'New', created_at: now() });
+    deliver({ kind: 'email', to: body.email, subject: `We received your Aarohi custom order request ${reference}`, text: `${body.product_type} × ${body.quantity}` });
+    return { reference, whatsapp_url: `https://wa.me/?text=${encodeURIComponent(`Hello Aarohi, I sent a custom order request (${reference}).`)}` };
+  }
   if (p === '/auth/delete-account' && method === 'POST') {
     need(); const u = me();
     if (body.password !== u.password) err(400, 'BAD_PASSWORD', 'Password is incorrect.');
@@ -378,6 +398,11 @@ async function route(method, path, body = {}) {
   if (p === '/admin/bulk-enquiries' && method === 'GET') return { statuses: ['New', 'Contacted', 'Quoted', 'Confirmed', 'Completed', 'Cancelled'], requests: S.bulk || [] };
   if ((m = M(/^\/admin\/bulk-enquiries\/([\w-]+)$/)) && method === 'PATCH') {
     const r = (S.bulk || []).find((x) => x.reference === m[1]); if (!r) err(404, 'NOT_FOUND', 'Request not found.');
+    r.status = body.status; return { ok: true, status: body.status };
+  }
+  if (p === '/admin/custom-orders' && method === 'GET') return { statuses: ['New', 'Contacted', 'Quoted', 'Confirmed', 'In progress', 'Completed', 'Cancelled'], orders: S.custom || [] };
+  if ((m = M(/^\/admin\/custom-orders\/([\w-]+)$/)) && method === 'PATCH') {
+    const r = (S.custom || []).find((x) => x.reference === m[1]); if (!r) err(404, 'NOT_FOUND', 'Request not found.');
     r.status = body.status; return { ok: true, status: body.status };
   }
   if (p === '/admin/sku-codes' && method === 'GET') return { codes: S.codes };

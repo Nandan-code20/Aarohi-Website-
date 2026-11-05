@@ -43,6 +43,7 @@ COOKIE_SECURE=true
 TRUST_PROXY=1
 DB_FILE=/home/<account>/aarohi-data/aarohi.db        # outside the WordPress folder
 UPLOADS_DIR=/home/<account>/aarohi-data/uploads
+PRIVATE_UPLOADS_DIR=/home/<account>/aarohi-data/private   # custom-order pictures; must NOT be inside a public web folder
 MAIL_TRANSPORT=smtp                                   # plus SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
 MAIL_FROM=Aarohi <aarohi@dsfindia.org>
 NOTIFY_EMAIL=aarohi@dsfindia.org
@@ -137,5 +138,5 @@ If neither is possible, the fallback is **aarohi.dsfindia.org** (one DNS record)
 
 ## 8. Backups
 
-Copy the `aarohi-data` folder (database + uploaded photos) every day. For a consistent copy while running:
+Copy the `aarohi-data` folder (database, uploaded photos and the private custom-order pictures) every day. For a consistent copy while running:
 `sqlite3 aarohi.db ".backup aarohi-backup.db"`. Keep backups private: they contain customers' contact details.

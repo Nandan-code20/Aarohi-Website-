@@ -131,3 +131,34 @@
   combined filter with no match, clear, product page opens on matching piece, no page errors, no sideways scroll.
 - Not changed: when a visitor goes back from a product page the collection filters reset (as before, also budget
   and occasion).
+
+## Phase 2 (website features) — B. Custom orders page (5 Nov 2026)
+- New page /custom-orders (menu, footer, sitemap; linked from the Corporate page): intro, "How it works" (4 steps,
+  reply time from site.js), "Ideas you can ask for" (4 cards with website.zip photos and their alt texts), and the form.
+  Wording in client/src/content/custom.js; ideas marked CONFIRM (the team should confirm they take these on);
+  minimum and lead time stay hidden until filled in.
+- Form (no account): name, phone, e-mail, product type (list from the server), size, colours and fabric, quantity,
+  needed-by date (future only), budget, reference picture, notes; privacy consent; hidden spam trap; errors next to
+  each field and focus moves to the first one. Same pattern as the Corporate form.
+- Reference picture: JPEG/PNG/WebP. Large phone photos are scaled down in the browser first (an 11.6 MB photo became
+  1.4 MB). The server re-encodes it as WebP (max 1600 px), which removes photo data such as GPS, and stores it in
+  PRIVATE_UPLOADS_DIR (default server/data/private), outside the public uploads folder. Only admins can open it.
+- Saved in the new custom_orders table with a reference (CO-XXXXXX) and status (New, Contacted, Quoted, Confirmed,
+  In progress, Completed, Cancelled). Receipt e-mail to the customer; alert to NOTIFY_EMAIL with the picture attached.
+  WhatsApp follow-up link on the thank-you screen. Status changes are in the change log.
+- Admin: new "Custom orders" tab (details, picture thumbnail + open, status); Spreadsheet → "Custom orders" download.
+- Privacy policy: what the custom order form collects, the picture (photo data removed, team only, e-mailed to the
+  team), consent wording, how to ask for erasure. Last updated 5 November 2026. Still needs DSF approval.
+- Forms: two-column rows now align to the top (a help text no longer pushes the neighbouring box down; also on the
+  Corporate form).
+- Preview build (demo/api-demo.js): custom-order routes added (picture not kept in the preview).
+- Files: server/src/routes/custom.js (new), server/src/schema.sql, server/src/config.js, server/.env.example,
+  server/src/app.js, server/src/lib/mailer.js (attachments), server/src/routes/team.js, server/test/custom.test.js (new),
+  server/test/helpers.js, server/package.json, client/src/pages/CustomOrders.jsx (new), client/src/content/custom.js (new),
+  client/src/lib/image.js (new), client/src/App.jsx, client/src/components/Layout.jsx, client/src/pages/Corporate.jsx,
+  client/src/pages/Info.jsx, client/src/content/site.js, client/src/admin/Admin.jsx, client/src/styles.css,
+  client/src/demo/api-demo.js, README.md, docs/DEPLOYMENT.md, CLAUDE.md.
+- Check: server tests 41/41 (4 new: validation, honeypot, past date, e-mails, picture privacy and EXIF removal,
+  admin-only picture, status, export); client build OK; browser check at 320/390/1024/1440 px: no sideways scroll,
+  validation and focus, 11.6 MB photo upload, thank-you screen, admin picture and status, reduced motion = no movement,
+  no page errors.

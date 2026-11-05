@@ -4,6 +4,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aarohi-test-'));
 process.env.NODE_ENV = 'test';
 process.env.DB_FILE = path.join(dir, 'test.db');
 process.env.UPLOADS_DIR = path.join(dir, 'uploads');
+process.env.PRIVATE_UPLOADS_DIR = path.join(dir, 'private');
 process.env.BCRYPT_ROUNDS = '4';
 process.env.BASE_PATH = '';            // API tests call /api/... directly
 process.env.APP_URL = 'http://localhost:3000';

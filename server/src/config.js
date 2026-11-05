@@ -20,6 +20,8 @@ const config = {
   })(),
   dbFile: path.resolve(root, env('DB_FILE', './data/aarohi.db')),
   uploadsDir: path.resolve(root, env('UPLOADS_DIR', './data/uploads')),
+  // Files customers send (custom-order reference images). NOT served publicly; only admins can open them.
+  privateDir: path.resolve(root, env('PRIVATE_UPLOADS_DIR', './data/private')),
   // Behind a reverse proxy (nginx, Render, Railway) set TRUST_PROXY=1 so rate limits see real IPs.
   trustProxy: env('TRUST_PROXY', '0'),
   sessionDays: Number(env('SESSION_DAYS', 14)),

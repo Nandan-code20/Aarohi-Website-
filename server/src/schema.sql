@@ -199,3 +199,23 @@ CREATE TABLE IF NOT EXISTS feedback (
   reviewed_by   TEXT
 );
 CREATE INDEX IF NOT EXISTS feedback_status ON feedback(status, product_slug);
+
+-- ---------- custom orders: a piece made to the customer's own idea (no account needed) ----------
+CREATE TABLE IF NOT EXISTS custom_orders (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  reference      TEXT NOT NULL UNIQUE,              -- CO-XXXXXX
+  name           TEXT NOT NULL,
+  email          TEXT NOT NULL,
+  mobile         TEXT NOT NULL,                     -- E.164
+  product_type   TEXT NOT NULL,                     -- e.g. Tote bag, Laptop sleeve, Something else
+  size           TEXT,
+  colours_fabric TEXT,
+  quantity       INTEGER NOT NULL,
+  needed_by      TEXT,                              -- YYYY-MM-DD
+  budget         TEXT,
+  notes          TEXT,
+  image          TEXT,                              -- file name under PRIVATE_UPLOADS_DIR/custom-orders (never public)
+  status         TEXT NOT NULL DEFAULT 'New',
+  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

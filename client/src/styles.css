@@ -284,6 +284,8 @@ table.plain td.r, table.plain th.r { text-align: right; font-variant-numeric: ta
 .admin .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
 .admin input.cell { width: 90px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--surface-2); background: #fffdf9; text-align: right; font-variant-numeric: tabular-nums; }
 .admin .tags-cell { min-width: 170px; }
+.admin .co-pic { display: inline-grid; gap: 4px; justify-items: start; }
+.admin .co-pic img { width: 72px; height: 72px; object-fit: cover; background: var(--surface-2); }
 .admin .tags-cell label { display: block; margin-top: 2px; }
 .admin .tags-cell input { width: 100%; min-height: 44px; padding: 4px 8px; border: 2px solid var(--surface-2); background: #fffdf9; font: inherit; }
 .admin .group-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 20px 0 8px; }
@@ -444,7 +446,7 @@ html { font-size: clamp(100%, 0.5rem + 0.556vw, 118.75%); }
   .contact-list > div { grid-template-columns: 1fr; gap: 2px; }
 }
 .facts { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }   /* help text under one field must not push its neighbour down */
 @media (max-width: 420px) { .field-row { grid-template-columns: 1fr; } }
 .check-line { display: flex; gap: 12px; align-items: flex-start; font-weight: 400 !important; cursor: pointer; }
 .check-line input { width: 22px; height: 22px; min-height: 0 !important; margin-top: 2px; flex: none; accent-color: var(--field); }
@@ -524,3 +526,26 @@ html { font-size: clamp(100%, 0.5rem + 0.556vw, 118.75%); }
 @media (max-width: 520px) { .toast-zone { padding-bottom: 76px; } }   /* clear of the WhatsApp button */
 .wl-total .field textarea { background: #fffdf9; color: var(--ink); }
 .occ-input { min-height: 44px; padding: 6px 10px; border: 2px solid var(--surface-2); background: #fffdf9; width: min(420px, 100%); }
+
+/* ---------- Custom orders page (/custom-orders) — mobile first, existing tokens only ---------- */
+.custom-page { padding-bottom: clamp(32px, 6vw, 72px); }
+.custom-page h2 { font-size: var(--fs-xl); }
+.co-how, .co-ideas { display: grid; gap: var(--sp-4); padding-block: var(--sp-5); }
+.co-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); counter-reset: co; }
+.co-steps li { counter-increment: co; position: relative; padding: var(--sp-4) var(--sp-4) var(--sp-4) 64px; background: var(--white); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.co-steps li::before { content: counter(co); position: absolute; left: var(--sp-4); top: var(--sp-4); width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--maroon); color: var(--white); font-family: var(--font-display); font-weight: 700; }
+.co-steps h3, .co-examples h3 { font-size: var(--fs-md); margin: 0 0 4px; }
+.co-steps p, .co-examples p { margin: 0; }
+.co-examples { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); grid-template-columns: 1fr; }
+.co-examples li { background: var(--white); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); display: grid; align-content: start; }
+.co-examples img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--sand); }
+.co-examples h3 { padding: var(--sp-3) var(--sp-4) 0; }
+.co-examples p { padding: 0 var(--sp-4) var(--sp-4); color: var(--text-muted); }
+@media (min-width: 560px) { .co-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .co-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } .co-examples { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.co-form { scroll-margin-top: 140px; }
+.co-form h2 { margin: 0; }
+.co-preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); }
+.co-preview img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); background: var(--sand); }
+.field input[type=file] { min-height: 48px; padding: 10px; }

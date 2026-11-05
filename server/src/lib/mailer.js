@@ -14,12 +14,13 @@ function getTransport() {
   }
   return transporter;
 }
-async function send({ to, subject, text }) {
-  const msg = { from: config.mail.from, to, subject, text };
+// attachments (optional): [{ filename, content: Buffer, contentType }] — e.g. a custom order's reference image for the team
+async function send({ to, subject, text, attachments }) {
+  const msg = { from: config.mail.from, to, subject, text, ...(attachments && attachments.length ? { attachments } : {}) };
   outbox.push(msg); if (outbox.length > 50) outbox.shift();
   const t = getTransport();
   if (!t) {
-    if (process.env.NODE_ENV !== 'test') console.log(`\n[mail:console] To: ${to}\nSubject: ${subject}\n${text}\n`);
+    if (process.env.NODE_ENV !== 'test') console.log(`\n[mail:console] To: ${to}\nSubject: ${subject}\n${text}\n${(attachments || []).map((a) => `[attachment: ${a.filename}, ${a.content.length} bytes]\n`).join('')}`);
     return;
   }
   await t.sendMail(msg);

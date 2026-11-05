@@ -16,6 +16,7 @@ import Wishlist from './pages/Wishlist.jsx';
 import { Account, Forgot, Login, Register, Reset, Verify, VerifyEmail } from './pages/Auth.jsx';
 import Admin from './admin/Admin.jsx';
 import Corporate from './pages/Corporate.jsx';
+import CustomOrders from './pages/CustomOrders.jsx';
 import FeedbackPage from './pages/Feedback.jsx';
 import { About, Contact, HowOrdering, Privacy, Terms } from './pages/Info.jsx';
 
@@ -44,6 +45,7 @@ export default function App({ children }) {
             <Route path="wishlist" element={<Navigate to="/enquiry-list" replace />} />
             <Route path="about" element={<About />} />
             <Route path="corporate-orders" element={<Corporate />} />
+            <Route path="custom-orders" element={<CustomOrders />} />
             <Route path="how-ordering-works" element={<HowOrdering />} />
             <Route path="contact" element={<Contact />} />
             <Route path="feedback" element={<FeedbackPage />} />
