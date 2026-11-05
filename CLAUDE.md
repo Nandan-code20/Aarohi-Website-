@@ -13,7 +13,7 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 47 tests, temp DB per file
+npm test                                      # node:test + supertest, 54 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
@@ -81,7 +81,8 @@ docs/                      DECISIONS.md (owner decisions — read before changin
   **Reduced motion:** `MotionConfig reducedMotion="user"` + `useRise/useReveal/useSettle` drop transforms and keep short fades; CSS drops transforms.
 - High-frequency things (page change, nav, admin tables) are instant. Admin is quiet: table rows, no decoration.
 - Contrast ≥ 4.5:1; real lists/labels; focus rings visible; skip link.
-- No third-party requests before the visitor opts in (the Google map loads only after "Show map"; fonts are self-hosted).
+- No third-party requests from the visitor's browser before they opt in or click: Instagram pictures are copied to our
+  server (lib/instagram.js); Google Analytics only after consent; the Google map only after "Show map"; fonts are self-hosted.
 - Text left-aligned; prices in ₹; enquiry, not "buy".
 - ⚠ **Open question (see below):** palette, typeface and corner shape.
 

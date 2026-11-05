@@ -152,6 +152,12 @@ test('analytics off by default: no measurement ID, no Google hosts in the CSP', 
   assert.match(csp, /script-src 'self'(;|$)/);
 });
 
+test('Instagram off by default: no handle, no posts', async () => {
+  const anon = await client(app).init();
+  assert.deepEqual((await anon.get('/api/instagram')).body, { handle: null, profile_url: null, posts: [] });
+  assert.equal((await anon.get('/api/config')).body.instagram, null);
+});
+
 test('sitemap lists the pages and published products', async () => {
   const r = await request(app).get('/sitemap.xml');
   assert.equal(r.status, 200); assert.match(r.headers['content-type'], /xml/);

@@ -64,8 +64,9 @@ export function AppProvider({ children }) {
 
   // SHOW_PRICES (server setting): false until the server says otherwise, so prices never flash on screen
   const [showPrices, setShowPrices] = useState(false);
+  const [instagram, setInstagram] = useState(null);   // Instagram username from the server (INSTAGRAM_HANDLE), or null
   useEffect(() => {
-    api('/config').then((c) => { setShowPrices(c && c.showPrices === true); setupAnalytics(c && c.analyticsId); })
+    api('/config').then((c) => { setShowPrices(c && c.showPrices === true); setupAnalytics(c && c.analyticsId); setInstagram((c && c.instagram) || null); })
       .catch(() => { setShowPrices(false); setupAnalytics(null); });
   }, []);
   useEffect(() => { refreshMe(); loadProducts(); }, [refreshMe, loadProducts]);
@@ -114,8 +115,8 @@ export function AppProvider({ children }) {
   const wishlist = useMemo(() => (user ? serverList : guestItems(guest, products)), [user, serverList, guest, products]);
   const wishlistCount = wishlist.reduce((s, i) => s + i.quantity, 0);
   const value = useMemo(() => ({ user, setUser, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist,
-    products, productsError, loadProducts, toast, notify, logout, query, setQuery, drawer, setDrawer, showPrices }),
-  [user, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist, products, productsError, loadProducts, toast, notify, logout, query, drawer, showPrices]);
+    products, productsError, loadProducts, toast, notify, logout, query, setQuery, drawer, setDrawer, showPrices, instagram }),
+  [user, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist, products, productsError, loadProducts, toast, notify, logout, query, drawer, showPrices, instagram]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

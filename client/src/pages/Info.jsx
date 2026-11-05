@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ORG, FAQ, LEGAL } from '../content/site.js';
 import { useReveal } from '../motion.js';
 import { asset } from '../base.js';
+import { useApp } from '../state.jsx';
 import { openAnalyticsSettings, useAnalytics } from '../lib/analytics.js';
 
 const wa = (text) => `https://wa.me/${ORG.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
@@ -65,6 +66,8 @@ export function HowOrdering() {
 
 export function Contact() {
   useTitle('Contact');
+  const { instagram } = useApp();
+  const social = [...(instagram ? [{ name: `Instagram @${instagram}`, url: `https://www.instagram.com/${instagram}/` }] : []), ...ORG.social];
   return (
     <div className="wrap info">
       <PageHead title="Contact Aarohi">The quickest way to reach us is WhatsApp. For bulk or corporate gifting, use the <Link to="/corporate-orders">corporate order form</Link>.</PageHead>
@@ -75,7 +78,7 @@ export function Contact() {
         {ORG.hours && <div><dt>Hours</dt><dd>{ORG.hours}</dd></div>}
         {ORG.address && <div><dt>Registered office</dt><dd style={{ whiteSpace: 'pre-line' }}>{ORG.name}{'\n'}{ORG.address}</dd></div>}
         {ORG.officePhone && <div><dt>Office</dt><dd><a href={`tel:${ORG.officePhone.replace(/\s/g, '')}`}>{ORG.officePhone}</a>{ORG.officeEmail && <> · <a href={`mailto:${ORG.officeEmail}`}>{ORG.officeEmail}</a></>}<div className="small soft">For Dream School Foundation in general. For Aarohi pieces, WhatsApp is quickest.</div></dd></div>}
-        {ORG.social.length > 0 && <div><dt>Follow</dt><dd>{ORG.social.map((s) => <a key={s.url} href={s.url} style={{ marginRight: 16 }}>{s.name}</a>)}</dd></div>}
+        {social.length > 0 && <div><dt>Follow</dt><dd>{social.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener" style={{ marginRight: 16 }}>{s.name}</a>)}</dd></div>}
       </dl>
       <p className="small soft">{ORG.legalName || ORG.name}{ORG.registration ? ` · ${ORG.registration}` : ''}</p>
     </div>
@@ -88,7 +91,8 @@ const addressLine = () => (ORG.address ? ORG.address.replace(/\n/g, ' ') : '');
 const Mail = ({ to }) => <a href={`mailto:${to}`}>{to}</a>;
 
 export function Privacy() {
-  const ga = useAnalytics();   // the analytics text appears only when GA_MEASUREMENT_ID is set on the server
+  const ga = useAnalytics();
+  const { instagram } = useApp();   // the analytics text appears only when GA_MEASUREMENT_ID is set on the server
   useTitle('Privacy policy');
   return (
     <div className="wrap info prose-page">
@@ -140,6 +144,7 @@ export function Privacy() {
 
         <h2>Other websites</h2>
         <p>This website links to others, such as WhatsApp and www.dsfindia.org. This policy does not cover them; please read their privacy policies before giving them your information.</p>
+        {instagram && <p>The Instagram pictures on the home page are copies kept on our own server, so seeing them does not connect you to Instagram. When you open a post or our Instagram page, Instagram’s own privacy policy applies.</p>}
 
         <h2>Changes to this policy</h2>
         <p>We may update this policy. The date at the top shows the latest version. If a change affects how we use the information you have already given us, we will tell you by e-mail before it applies.</p>

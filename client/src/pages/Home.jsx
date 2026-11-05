@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ORG } from '../content/site.js';
-import { HERO, TRUST, STORY, FEATURED, CATEGORIES as CAT_TEXT, CRAFT, COMMUNITY, GALLERY, CONTACT } from '../content/home.js';
+import { HERO, TRUST, STORY, FEATURED, CATEGORIES as CAT_TEXT, CRAFT, COMMUNITY, GALLERY, CONTACT, INSTAGRAM } from '../content/home.js';
 import Modal from '../components/Modal.jsx';
 import { useApp } from '../state.jsx';
 import { Photo } from '../components/bits.jsx';
 import { SkeletonCards } from '../components/Skeleton.jsx';
 
 import { useReveal, useRise } from '../motion.js';
-import { rupees } from '../api.js';
+import { api, rupees } from '../api.js';
 import CatalogueViewer from '../catalogue/CatalogueViewer.jsx';
 import { hasTags, matches } from '../lib/search.js';
 import HeroSlideshow from '../components/HeroSlideshow.jsx';
@@ -167,6 +167,7 @@ export default function Home() {
       <Community reveal={reveal} />
       <Gallery products={products} reveal={reveal} />
       <FeedbackSection />
+      <InstagramSection reveal={reveal} />
       <ContactSection reveal={reveal} />
     </>
   );
@@ -473,6 +474,53 @@ function Gallery({ products, reveal }) {
           </figure>
         )}
       </Modal>
+    </section>
+  );
+}
+
+// Instagram: latest posts, copied to our own server (visitors never load anything from Instagram).
+// Loads only when the visitor scrolls near it, so it never slows the first screen. Without posts (not set up, or
+// Instagram unavailable and nothing saved yet) it falls back to a single "Follow us" line; without a handle, nothing.
+function InstagramSection({ reveal }) {
+  const { instagram } = useApp();
+  const ref = useRef(null);
+  const [feed, setFeed] = useState(null);
+  useEffect(() => {
+    if (!instagram || feed || !ref.current) return undefined;
+    const load = () => api('/instagram').then(setFeed).catch(() => setFeed({ handle: instagram, profile_url: `https://www.instagram.com/${instagram}/`, posts: [] }));
+    if (!('IntersectionObserver' in window)) { load(); return undefined; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '600px 0px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [instagram, feed]);
+  if (!instagram) return null;
+  const profile = `https://www.instagram.com/${instagram}/`;
+  const posts = feed ? feed.posts : null;
+  if (posts && !posts.length) return (
+    <section className="ig-follow container" aria-label="Instagram">
+      <p>See new pieces first on Instagram: <a href={profile} target="_blank" rel="noopener">@{instagram}</a></p>
+    </section>
+  );
+  return (
+    <section className="band" id="instagram" aria-labelledby="ig-title" ref={ref}>
+      <div className="container">
+        <div className="band-head center">
+          <motion.span className="eyebrow" {...reveal(0)}>{INSTAGRAM.eyebrow}</motion.span>
+          <motion.h2 id="ig-title" {...reveal(0)}>{INSTAGRAM.title}</motion.h2>
+          <motion.p className="lede" {...reveal(1)}>{INSTAGRAM.lede}</motion.p>
+        </div>
+        <ul className="ig-grid">
+          {posts ? posts.map((p, i) => (
+            <motion.li key={p.id} {...reveal(i % 4, 16)}>
+              <a href={p.permalink} target="_blank" rel="noopener" className="ig-post" aria-label={`${p.alt} (opens Instagram)`}>
+                <img src={p.image} alt="" width="480" height="480" loading="lazy" decoding="async" />
+                {p.video && <span className="ig-video" aria-hidden="true">▶</span>}
+              </a>
+            </motion.li>
+          )) : Array.from({ length: 8 }, (_, k) => <li key={k} className="ig-skel" aria-hidden="true" />)}
+        </ul>
+        <p className="ig-more"><a className="btn ghost" href={profile} target="_blank" rel="noopener">Follow @{instagram} on Instagram</a></p>
+      </div>
     </section>
   );
 }

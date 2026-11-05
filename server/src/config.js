@@ -55,6 +55,17 @@ const config = {
   analyticsId: (() => { const v = String(env('GA_MEASUREMENT_ID', '')).trim().toUpperCase();
     if (v && !/^G-[A-Z0-9]{4,20}$/.test(v)) { console.warn(`[config] GA_MEASUREMENT_ID "${v}" is not a GA4 ID (G-XXXXXXXXXX); analytics stays off.`); return null; }
     return v || null; })(),
+  // Instagram feed on the home page (server/src/lib/instagram.js). Handle alone = a "Follow us" link;
+  // handle + token = the latest posts. Both empty = nothing shown.
+  instagram: {
+    handle: (() => { const h = String(env('INSTAGRAM_HANDLE', '')).trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '');
+      if (h && !/^[A-Za-z0-9._]{1,30}$/.test(h)) { console.warn(`[config] INSTAGRAM_HANDLE "${h}" is not an Instagram username; ignored.`); return null; }
+      return h || null; })(),
+    token: env('INSTAGRAM_ACCESS_TOKEN', '') || null,
+    apiBase: env('INSTAGRAM_API_BASE', 'https://graph.instagram.com').replace(/\/$/, ''),   // changed only by tests
+    refreshHours: Math.max(1, Number(env('INSTAGRAM_REFRESH_HOURS', 6))),
+    timeoutMs: Number(env('INSTAGRAM_TIMEOUT_MS', 10000)),
+  },
   contact: { whatsapp: env('CONTACT_WHATSAPP', '917204783332'), email: env('CONTACT_EMAIL', 'aarohi@dsfindia.org') },
 };
 

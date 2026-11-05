@@ -99,6 +99,8 @@ export const COMMUNITY = {
 
 export const GALLERY = { eyebrow: 'Product showcase', title: 'A Closer Look at the Craft', lede: 'Click any piece to see it up close.' };
 
+// Instagram section (shown only when INSTAGRAM_HANDLE is set on the server; posts need the access token too)
+export const INSTAGRAM = { eyebrow: 'On Instagram', title: 'New from the workshop', lede: 'Fresh pieces and behind-the-scenes moments from our artisans.' };
 export const REVIEWS = { eyebrow: 'What our customers say', title: 'Loved for Its Craft & Cause' };
 // Photo and role for the three website.zip quotes (shown only after the team approves them in Admin → Feedback).
 export const REVIEW_PEOPLE = {

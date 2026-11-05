@@ -13,6 +13,10 @@
   server setting (GA_MEASUREMENT_ID), so no rebuild is needed. Events: whatsapp_click, enquiry_submit,
   custom_order_submit, corporate_form_submit. The privacy text changes only when analytics is on.
   Waiting for the owner: the measurement ID, retention choice, DSF approval of the new privacy wording.
+- Instagram (task C, built ahead of the owner's details): server fetches the latest 8 posts every 6 h with the
+  Instagram API with Instagram Login (professional account, long-lived token renewed weekly), copies the pictures to
+  our server (480 px), and the home page loads the section only when scrolled near. Off without settings; handle only
+  = Follow link. Waiting for the owner: the Instagram username and a token (DEPLOYMENT.md section 11).
 - Deployment (task E): small VPS, Ubuntu, nginx + certbot, Node 20, systemd service (no pm2), releases with automatic
   roll-back, data in /var/lib/aarohi, nightly backups. Both addresses prepared; recommended: aarohi.dsfindia.org unless
   WordPress moves to the same VPS (a path on www.dsfindia.org must be served by whatever serves www.dsfindia.org).

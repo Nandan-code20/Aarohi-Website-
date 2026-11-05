@@ -215,3 +215,34 @@
 - Files: deploy/* (new), server/src/index.js, server/src/config.js, server/src/app.js, server/scripts/backup.js (new),
   server/test/deploy.test.js (new), server/package.json, server/.env.example, docs/DEPLOYMENT.md, docs/DECISIONS.md,
   README.md, CLAUDE.md.
+
+## Phase 2 (website features) — C. Instagram feed on the home page (5 Nov 2026)
+- Built ahead of the owner's account details; with no settings nothing changes on the site.
+- Server (server/src/lib/instagram.js, new): fetches the latest posts from the Instagram API with Instagram Login
+  (graph.instagram.com/me/media) at start and every INSTAGRAM_REFRESH_HOURS (6); keeps 8 (images, carousels, videos
+  by their cover picture; only instagram.com links); copies each picture once as a 480 px square WebP to
+  UPLOADS_DIR/instagram and removes pictures of posts no longer shown; saves the list in instagram.json next to the
+  database. 10 s timeout; on any failure the last good posts stay. Long-lived token renewed weekly
+  (instagram-token.json, mode 600); a new token pasted into the settings takes over again.
+- GET /api/instagram (answers from the saved copy, never waits for Instagram; cached 10 minutes); /api/config gives
+  the username. Settings: INSTAGRAM_HANDLE, INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_REFRESH_HOURS (server/.env.example,
+  deploy/aarohi.env.example).
+- Home page: "New from the workshop" section before Contact: 8 square tiles (2 per row on phones, 4 on wider
+  screens), video mark, Follow button; loads only when the visitor scrolls within 600 px of it; pictures lazy with
+  fixed size (CLS 0.000); reveal animation as the other sections, hover zoom only with a mouse, none with reduced motion.
+  Without posts: one "See new pieces first on Instagram: @…" line. Without a username: nothing.
+  Footer and Contact page link to the Instagram profile when a username is set.
+- Privacy policy (only when Instagram is set up): the pictures are copies on our server; Instagram's policy applies
+  when a post is opened.
+- docs/DEPLOYMENT.md section 11: what each setting shows, how to get the token, renewal.
+- Check: server tests 54/54 (7 new, against a stand-in Instagram server: before first fetch, 8-post limit, video
+  cover, foreign links dropped, small copies served by us, picture reuse and clean-up, API error and hang keep the
+  last posts, weekly token renewal, settings token wins, off states); client build OK; browser check at 390 and 1440 px:
+  feed not requested on the first screen, no request leaves the site, 8 tiles from our server, CLS 0.000, no sideways
+  scroll; Instagram unreachable → Follow line; not set up → nothing; no page errors.
+- Not tested: the real Instagram API (needs DSF's account and token).
+- Files: server/src/lib/instagram.js (new), server/src/config.js, server/src/app.js, server/src/index.js,
+  server/.env.example, server/test/instagram.test.js (new), server/test/team.test.js, server/package.json,
+  client/src/pages/Home.jsx, client/src/content/home.js, client/src/state.jsx, client/src/components/Layout.jsx,
+  client/src/pages/Info.jsx, client/src/styles.css, deploy/aarohi.env.example, docs/DEPLOYMENT.md, docs/DECISIONS.md,
+  README.md, CLAUDE.md.

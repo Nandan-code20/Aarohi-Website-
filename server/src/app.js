@@ -65,8 +65,10 @@ function createApp({ limitScale = 1 } = {}) {
     if (!p) return res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found.' });
     res.json({ product: p });
   });
-  site.get('/api/config', (req, res) => res.json({ contact: config.contact, showPrices: config.showPrices, analyticsId: config.analyticsId }));
+  site.get('/api/config', (req, res) => res.json({ contact: config.contact, showPrices: config.showPrices, analyticsId: config.analyticsId, instagram: config.instagram.handle }));
 
+  // Instagram feed: answered from the saved copy, never waits for Instagram (lib/instagram.js)
+  site.get('/api/instagram', (req, res) => { res.set('Cache-Control', 'public, max-age=600'); res.json(require('./lib/instagram').publicFeed()); });
   site.use('/api', require('./routes/customer')(limits));
   site.use('/api', require('./routes/bulk')(limits));
   site.use('/api', require('./routes/custom')(limits));

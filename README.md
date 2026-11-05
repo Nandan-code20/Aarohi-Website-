@@ -34,7 +34,7 @@ cd ../server && npm install && cp .env.example .env
 npm run seed                                            # only on an empty database
 npm run create-admin -- admin123@gmail.com 'admin@123'  # temporary password, changed at first login
 npm start                                               # http://localhost:3000/aarohi
-npm test                                                # 47 automated tests
+npm test                                                # 54 automated tests
 npm run backup                                          # checked copy of the database (data/backups)
 ```
 
@@ -57,6 +57,7 @@ npm run backup                                          # checked copy of the da
 | Fabric and colour | Admin → **Products**: **Fabric** and **Colour** boxes on each variant (comma-separated, e.g. “Cotton, Zari”), or the Fabric / Colour columns of the products spreadsheet. They feed the home-page Fabric and Colour filters, which appear once a product has a value. |
 | Occasions and slideshow | Admin → **Products**: “Occasions” tags feed the home-page occasion filter; “Front-page slideshow position” picks the slideshow pieces. |
 | Google | `https://www.dsfindia.org/aarohi/sitemap.xml`: submit it in Google Search Console. Product pages carry product data for Google. |
+| Instagram feed | Home page section with the latest 8 posts, footer and Contact links. Settings `INSTAGRAM_HANDLE` (link only) and `INSTAGRAM_ACCESS_TOKEN` (posts); both empty = nothing shown. Pictures are copied to our server; the token renews itself weekly. Setup: `docs/DEPLOYMENT.md` section 11. Wording: `client/src/content/home.js` (INSTAGRAM). |
 | Visitor statistics (Google Analytics 4) | Off until `GA_MEASUREMENT_ID` is set in `server/.env` (then restart). Visitors are asked first; nothing loads from Google before “Accept”. Counts page views and the events `whatsapp_click`, `enquiry_submit`, `custom_order_submit`, `corporate_form_submit` (no names, e-mails, phones or typed text). Visitors change their choice with **Analytics settings** in the footer. The privacy policy's cookie section changes by itself when analytics is on. Setup: `docs/DEPLOYMENT.md` section 9. Browser check: `tests-e2e/analytics_check.cjs`. |
 | Custom orders | Website → **Custom orders** (`/custom-orders`, no account needed): how it works, ideas, form with an optional reference picture. Admin → **Custom orders**: see them, open the picture, set a status; Excel download under **Spreadsheet**. The team e-mail has the picture attached. Pictures are private (`PRIVATE_UPLOADS_DIR`), never on the public site. Page wording: `client/src/content/custom.js`. |
 | Corporate and bulk requests | Website → **Corporate orders** (no account needed). Admin → **Bulk requests** to see them and set a status. |
@@ -68,7 +69,7 @@ While changing the website code: keep `npm start` running in `server/`, run `npm
 ## API
 All POST/PATCH requests need the header `X-CSRF-Token` with the value of the `aarohi_csrf` cookie.
 
-Public: `GET /api/products`, `GET /api/products/:slug`, `GET /api/config`, `GET /api/health`, `POST /api/bulk-enquiries`, `GET /api/custom-orders/options`, `POST /api/custom-orders`
+Public: `GET /api/products`, `GET /api/products/:slug`, `GET /api/config`, `GET /api/health`, `GET /api/instagram`, `POST /api/bulk-enquiries`, `GET /api/custom-orders/options`, `POST /api/custom-orders`
 
 Customer: `GET|POST /api/wishlist`, `PATCH|DELETE /api/wishlist/:id`, `GET|POST /api/enquiries`
 

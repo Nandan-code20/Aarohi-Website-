@@ -215,7 +215,7 @@ export function EnquiryDrawer() {
 
 // Footer in the website.zip style: dark, four columns, DSF badge. Contact details come only from content/site.js.
 export function Footer() {
-  const { user } = useApp();
+  const { user, instagram } = useApp();
   return (
     <footer className="site-footer">
       <div className="container footer-top">
@@ -251,6 +251,7 @@ export function Footer() {
           <h2>Get in touch</h2>
           <ul>
             <li><a href={`https://wa.me/${ORG.whatsapp}`}>WhatsApp {ORG.whatsappDisplay}</a></li>
+            {instagram && <li><a href={`https://www.instagram.com/${instagram}/`} target="_blank" rel="noopener">Instagram @{instagram}</a></li>}
             <li><a href={`mailto:${ORG.email}`}>{ORG.email}</a></li>
           </ul>
           {ORG.address && <address>{ORG.name}{'\n'}{ORG.address}</address>}

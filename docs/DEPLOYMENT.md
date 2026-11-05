@@ -216,6 +216,36 @@ Nothing is sent to Google unless `GA_MEASUREMENT_ID` is set **and** the visitor 
 6. Check: open the site in a private window → the banner appears → Accept → GA → Reports → **Realtime** shows you.
    The privacy policy then has the "Cookies and analytics" section; DSF should approve the wording.
 
+## 11. Instagram feed on the home page — optional
+
+| Settings in `/etc/aarohi/aarohi.env` | What the home page shows |
+|---|---|
+| both empty | nothing |
+| `INSTAGRAM_HANDLE=aarohi.dsf` (the username, without @) | a "Follow us on Instagram" line + footer and Contact links |
+| handle **and** `INSTAGRAM_ACCESS_TOKEN=…` | the latest 8 posts (square pictures linking to Instagram) + a Follow button |
+
+How it works: the server fetches the posts in the background at start and every 6 hours (`INSTAGRAM_REFRESH_HOURS`),
+copies each picture once at 480 px to `/var/lib/aarohi/uploads/instagram/` and serves it itself. Visitors never
+connect to Instagram until they click, and the section loads only when they scroll near it, so it cannot slow the
+page. If Instagram is down or the token stops working, the last posts stay; if there were none yet, the Follow line
+shows. Problems appear in the log: `sudo journalctl -u aarohi | grep instagram`.
+
+**Getting the token** (Meta changes these screens now and then; the names to look for are
+"Instagram API with Instagram Login" and "Generate access token"):
+1. The Aarohi Instagram account must be a **professional** account (Business or Creator): Instagram app → Settings →
+   Account type and tools → Switch to professional account. A Facebook Page is not needed.
+2. developers.facebook.com → log in → **My Apps → Create app** → choose the Instagram use case ("Manage messaging &
+   content on Instagram"; app type Business if asked). Any name, e.g. "Aarohi website".
+3. In the app: **Instagram → API setup with Instagram login → Generate access tokens → Add account** → log in as the
+   Aarohi Instagram account and allow it. Copy the token shown (a long-lived token, valid 60 days). The app can stay
+   in development mode: it only reads the account that added itself.
+4. Put `INSTAGRAM_HANDLE` and `INSTAGRAM_ACCESS_TOKEN` in `/etc/aarohi/aarohi.env`, `sudo systemctl restart aarohi`.
+   A few seconds later the log says `[instagram] feed updated: 8 posts`.
+
+The app renews the token every week by itself (kept in `/var/lib/aarohi/instagram-token.json`), so it keeps working
+as long as the site runs. If the site was off for more than 60 days, or the account's password changed, generate a
+new token (step 3) and paste it in again.
+
 ## Appendix — hosting other than a VPS
 
 The VPS route above is the supported one. If DSF prefers not to run a VPS:
@@ -239,6 +269,7 @@ A blocks (`nginx -t`; WordPress keeps `/` and `/aarohi-other`; Aarohi pages, API
 year-cached website files come from the app; browser login with secure cookies limited to /aarohi); a second
 `update.sh` (database backed up first); a deliberately broken version (switched back automatically, exit code 1,
 site kept answering); address B (rebuilt for `/`, nginx subdomain file, browser login); `backup.sh` as the aarohi user.
-`systemd-analyze verify` passes for `aarohi.service`. Not tested here: certbot (needs the real domain), the systemd
+`systemd-analyze verify` passes for `aarohi.service`. Instagram feed: tested against a stand-in Instagram server, not
+the real Instagram API (that needs DSF's account and token). Not tested here: certbot (needs the real domain), the systemd
 sandbox settings at run time (the test machine has no systemd; run `sudo systemctl status aarohi` after the first
 start), and real SMTP.
