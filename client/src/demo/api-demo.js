@@ -2,6 +2,7 @@
 // without a server: same routes, same answers, same rules, data kept in memory (resets on reload).
 // E-mails and SMS codes go to the on-screen demo inbox instead of being sent.
 import seed from './demo-data.json';
+import { ORG } from '../content/site.js';   // Aarohi's WhatsApp number, as the real server uses
 // same list as server/src/routes/custom.js PRODUCT_TYPES
 const CUSTOM_TYPES = ['Tote bag', 'Sling bag', 'Laptop or tab sleeve', 'Pouch or purse', 'Travel kit', 'Diary or file folder', 'Table linen', 'Festive décor (diya, thorana)', 'Gift set', 'Something else'];
 
@@ -247,7 +248,7 @@ async function route(method, path, body = {}) {
     deliver({ kind: 'enquiry', to: body.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail', subject: `Enquiry ${ref} — this is the message that would be sent`, text });
     // Preview: no recipient is filled in, so nothing reaches the real Aarohi number or inbox by accident.
     return { reference: ref, estimated_total: total, lines: priced, text,
-      whatsapp_url: `https://wa.me/?text=${encodeURIComponent(text)}`,
+      whatsapp_url: `https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(text)}`,
       email_url: `mailto:?subject=${encodeURIComponent(`Aarohi enquiry ${ref}`)}&body=${encodeURIComponent(text)}` };
   }
   if (p === '/enquiries' && method === 'GET') {
@@ -268,7 +269,7 @@ async function route(method, path, body = {}) {
     S.bulk.unshift({ reference, organisation: body.organisation || null, contact_name: body.contact_name, email: body.email, mobile, products: body.products, quantity: Number(body.quantity),
       budget: body.budget || null, needed_by: body.needed_by || null, customisation: body.customisation || null, message: body.message || null, status: 'New', created_at: now() });
     deliver({ kind: 'email', to: body.email, subject: `We received your Aarohi bulk request ${reference}`, text: `${body.products}\nQuantity: ${body.quantity}` });
-    return { reference, whatsapp_url: `https://wa.me/?text=${encodeURIComponent(`Hello Aarohi, I sent a bulk request (${reference}).`)}` };
+    return { reference, whatsapp_url: `https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(`Hello Aarohi, I sent a bulk request (${reference}).`)}` };
   }
   // custom orders (preview: the reference picture is not kept)
   if (p === '/custom-orders/options' && method === 'GET') return { product_types: CUSTOM_TYPES };
@@ -286,7 +287,7 @@ async function route(method, path, body = {}) {
     S.custom.unshift({ reference, name: body.name, email: body.email, mobile, product_type: body.product_type, size: body.size || null, colours_fabric: body.colours_fabric || null,
       quantity: Number(body.quantity), needed_by: body.needed_by || null, budget: body.budget || null, notes: body.notes || null, has_image: false, status: 'New', created_at: now() });
     deliver({ kind: 'email', to: body.email, subject: `We received your Aarohi custom order request ${reference}`, text: `${body.product_type} × ${body.quantity}` });
-    return { reference, whatsapp_url: `https://wa.me/?text=${encodeURIComponent(`Hello Aarohi, I sent a custom order request (${reference}).`)}` };
+    return { reference, whatsapp_url: `https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(`Hello Aarohi, I sent a custom order request (${reference}).`)}` };
   }
   if (p === '/auth/delete-account' && method === 'POST') {
     need(); const u = me();

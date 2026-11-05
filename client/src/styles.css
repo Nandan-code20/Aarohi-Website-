@@ -575,3 +575,9 @@ html { font-size: clamp(100%, 0.5rem + 0.556vw, 118.75%); }
 }
 @media (prefers-reduced-motion: reduce) { .ig-post img { transition: none; } .ig-post:hover img { transform: none; } }
 .ig-post:focus-visible { outline: 3px solid var(--maroon); outline-offset: 3px; }
+
+/* enquiry sent: the next step (open WhatsApp / e-mail) stays visible even when the browser blocked the new window */
+.enquiry-sent { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4); margin-bottom: var(--sp-5); }
+.enquiry-sent p { margin: 0; }
+.enquiry-sent:focus { outline: none; }
+.enquiry-sent:focus-visible { outline: 3px solid var(--maroon); outline-offset: 3px; }

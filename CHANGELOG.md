@@ -252,3 +252,15 @@
   were missing from the single-file preview). Preview published as a private claude.ai page.
 - client/src/demo/api-demo.js: the preview's pretend server now stores fabric and colour (same tidying as the
   server) and gives products their fabrics/colours, so the admin fields and home-page filters work in the preview.
+
+## Fix: sending an enquiry on WhatsApp (5 Nov 2026) — owner: "not redirecting to WhatsApp" (in the preview)
+- After an enquiry is saved, the enquiry list page now always shows a clear box: "Enquiry AR-… saved. Now send the
+  prepared message to Aarohi on WhatsApp…" with an **Open WhatsApp** button (or Open e-mail). Before, sending from the
+  side panel showed no button, so a phone browser that blocked the new window left the customer with nothing to press.
+- Real website: WhatsApp still opens by itself as before; the box is the fallback.
+- Preview (claude.ai page): its frame does not allow opening windows by script, so the preview no longer tries and
+  relies on the button. Its WhatsApp links now include Aarohi's number (they had none).
+- Files: client/src/pages/enquire.js, client/src/pages/Wishlist.jsx, client/src/components/Layout.jsx,
+  client/src/demo/api-demo.js, client/src/styles.css.
+- Check: build OK; server tests 54/54; browser: preview (side panel and page button → box, button opens WhatsApp with
+  the number in a new tab) and real site (side panel → WhatsApp opens by itself with the number, and the box shows).

@@ -167,7 +167,7 @@ export function EnquiryDrawer() {
     if (!user) { setDrawer(false); nav('/register?next=/enquiry-list', { state: { reason: 'Create a free account to send your enquiry list. Your pieces stay in the list.' } }); return; }
     if (!isVerified(user)) { setDrawer(false); nav('/account/verify?next=/enquiry-list'); return; }
     setBusy(channel);
-    try { const r = await sendEnquiry(channel, { source: 'wishlist' }); notify(`Enquiry ${r.reference} saved.`); setDrawer(false); nav('/enquiry-list'); }
+    try { const r = await sendEnquiry(channel, { source: 'wishlist' }); notify(`Enquiry ${r.reference} saved.`); setDrawer(false); nav('/enquiry-list', { state: { sent: r } }); }   // the list page shows the "Open WhatsApp" button
     catch (e) { notify(e.message, 'bad'); } finally { setBusy(null); }
   }
   return (

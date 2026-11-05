@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { rupees } from '../api.js';
 import { isVerified, useApp } from '../state.jsx';
@@ -14,7 +14,10 @@ export default function Wishlist() {
   const { user, wishlist, setQuantity, removeItem, notify } = useApp();
   const nav = useNavigate();
   const [busy, setBusy] = useState(null);
-  const [sent, setSent] = useState(null);
+  const from = useLocation().state;
+  const [sent, setSent] = useState((from && from.sent) || null);   // set here, or by the side panel after sending
+  const sentRef = useRef(null);
+  useEffect(() => { if (sent && sentRef.current) { sentRef.current.scrollIntoView({ block: 'center' }); sentRef.current.focus(); } }, [sent]);
   const [cat_, setCatalogue] = useState(null);
   const [message, setMessage] = useState('');
   // many pieces? turn the list into a bulk / corporate quote request
@@ -42,6 +45,16 @@ export default function Wishlist() {
         <h1 style={{ fontSize: 'var(--size-section)' }}>Your enquiry list</h1>
         <p>{wishlist.length ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'}. Send them to us in one enquiry; nothing is paid online.` : 'Your list is empty.'}</p>
       </div>
+      {sent && (
+        <div className="form-ok enquiry-sent" role="status" tabIndex={-1} ref={sentRef}>
+          <strong>Enquiry {sent.reference} saved.</strong>
+          <p>{sent.channel === 'whatsapp'
+            ? 'Now send the prepared message to Aarohi on WhatsApp. If WhatsApp did not open by itself, press the button.'
+            : 'Now send the prepared e-mail from your e-mail app. If it did not open by itself, press the button.'}</p>
+          <a className={`btn ${sent.channel === 'whatsapp' ? 'wa' : ''}`} href={sent.channel === 'whatsapp' ? sent.whatsapp_url : sent.email_url}
+            target={sent.channel === 'whatsapp' ? '_blank' : undefined} rel="noopener">{sent.channel === 'whatsapp' ? 'Open WhatsApp' : 'Open e-mail'}</a>
+        </div>
+      )}
       {wishlist.length === 0 ? (
         <div className="empty"><p>Open a piece, choose its options and press “Add to enquiry”.</p><Link className="btn" to="/#collection">Browse the collection</Link></div>
       ) : (
@@ -86,13 +99,6 @@ export default function Wishlist() {
                 <button className="btn on-field" type="button" onClick={() => setCatalogue({ spec: personalCatalogueSpec(wishlist, user || { full_name: 'you' }), downloadOnly: true })}>Download my catalogue</button>
               </> : <p className="small">Add {UNLOCK_PIECES - pieces} more {UNLOCK_PIECES - pieces === 1 ? 'piece' : 'pieces'} (6 or more in total) to download your own catalogue as a PDF.</p>}
             </div>
-            {sent && (
-              <div role="status" style={{ display: 'grid', gap: 8 }}>
-                <strong>Enquiry {sent.reference} saved.</strong>
-                <a href={sent.channel === 'whatsapp' ? sent.whatsapp_url : sent.email_url} target={sent.channel === 'whatsapp' ? '_blank' : undefined} rel="noopener" style={{ color: 'inherit' }}>
-                  Open {sent.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} again</a>
-              </div>
-            )}
           </aside>
         </div>
       )}
