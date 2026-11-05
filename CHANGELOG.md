@@ -264,3 +264,11 @@
   client/src/demo/api-demo.js, client/src/styles.css.
 - Check: build OK; server tests 54/54; browser: preview (side panel and page button → box, button opens WhatsApp with
   the number in a new tab) and real site (side panel → WhatsApp opens by itself with the number, and the box shows).
+
+## Password boxes: Show / Hide (5 Nov 2026) — owner: "Current password is incorrect" when changing the admin password
+- Checked: password checks in the server and the preview are correct (exact match; tested). The usual causes are a
+  browser filling in a previously saved password, a password already changed earlier, or a capital letter / space.
+- Every password box (log in, sign up, reset, change password, delete account) now has a Show / Hide button
+  (client/src/pages/Auth.jsx Field; client/src/styles.css), so people can see what they typed.
+- Check: build OK; server tests 54/54; browser (preview and real site): wrong current password → error; Show reveals
+  "Admin@123 " (capital + space); with admin@123 the change succeeds and Admin opens (11 tabs).
