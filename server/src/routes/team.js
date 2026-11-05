@@ -8,6 +8,7 @@ const audit = require('../lib/audit');
 const mailer = require('../lib/mailer');
 const { hashPassword, randomToken } = require('../lib/security');
 const { destroyAllSessions } = require('../middleware/auth');
+const { tagList } = require('../lib/text');
 
 const isOwner = (u) => u.role === 'admin' && (u.staff_role || 'owner') === 'owner';
 function ownerOnly(req, res, next) {
@@ -32,11 +33,12 @@ const EXPORTS = {
     const rows = db.get().prepare(`SELECT v.*, p.name AS product_name, p.category FROM variants v JOIN products p ON p.id=v.product_id
       WHERE v.status!='deleted' ORDER BY p.sort_order, p.name, v.sort_order, v.product_code`).all();
     const ws = sheet(wb, 'Products', [['Product ID', 'code', 12], ['SKU', 'sku', 24], ['Product', 'product', 22], ['Variant', 'details', 30], ['Category', 'category', 18],
-      ['Price', 'price', 10], ['Stock', 'quantity', 10], ['Status', 'status', 12], ['Short description', 'short', 70], ['Photo', 'photo', 8]],
+      ['Price', 'price', 10], ['Stock', 'quantity', 10], ['Status', 'status', 12], ['Fabric', 'fabric', 22], ['Colour', 'colours', 22], ['Short description', 'short', 70], ['Photo', 'photo', 8]],
       rows.map((v) => ({ code: v.product_code, sku: v.sku, product: v.product_name, details: v.details, category: v.category, price: v.price, quantity: v.quantity,
-        status: v.status, short: v.short_description || '', photo: v.photo ? 'yes' : 'no' })),
+        status: v.status, fabric: v.fabric || '', colours: v.colours || '', short: v.short_description || '', photo: v.photo ? 'yes' : 'no' })),
       ['How to update prices and stock with this file:',
-        '1. Change only the columns Price, Stock, Status or Short description. Do not change Product ID (it says which row is which).',
+        '1. Change only the columns Price, Stock, Status, Fabric, Colour or Short description. Do not change Product ID (it says which row is which).',
+        '   Fabric and Colour: one or more words separated by commas, e.g. "Cotton, Zari" or "Red, Gold". They feed the Fabric and Colour filters on the home page.',
         '2. Status can be: published, draft, archived. Price and Stock are whole numbers.',
         '3. Save as .xlsx and upload it in Admin → Spreadsheet. You will see every change before it is applied.',
         'New products are added in Admin → Add (they get their Product ID and SKU automatically).']);
@@ -69,7 +71,7 @@ async function planImport(base64) {
   const ws = wb.getWorksheet('Products') || wb.worksheets[0];
   const header = (ws.getRow(1).values || []).map((v) => String(v || '').trim().toLowerCase());
   const col = (name) => header.indexOf(name.toLowerCase());
-  const c = { id: col('Product ID'), price: col('Price'), stock: col('Stock'), status: col('Status'), short: col('Short description') };
+  const c = { id: col('Product ID'), price: col('Price'), stock: col('Stock'), status: col('Status'), short: col('Short description'), fabric: col('Fabric'), colours: col('Colour') };
   if (c.id < 0) throw Object.assign(new Error('The sheet needs a “Product ID” column (use the downloaded products sheet).'), { status: 400 });
   const changes = [], problems = [];
   const get = db.get().prepare(`SELECT * FROM variants WHERE product_code=?`);
@@ -92,6 +94,11 @@ async function planImport(base64) {
       if (s !== v.status) ch.status = [v.status, s];
     }
     const sh = val(c.short); if (sh !== undefined && sh !== null && String(sh).trim() !== (v.short_description || '')) ch.short_description = [v.short_description || '', String(sh).trim().slice(0, 500)];
+    for (const k of ['fabric', 'colours']) {   // an empty cell clears the value; a missing column changes nothing
+      if (c[k] < 0) continue;
+      const nv = tagList(row.getCell(c[k]).text);   // .text also reads formatted (rich text) cells
+      if (nv !== (v[k] || null)) ch[k] = [v[k] || null, nv];
+    }
     if (Object.keys(ch).length) changes.push({ product_code: code, name: `${v.name} — ${v.details}`, changes: ch });
   });
   return { changes, problems };

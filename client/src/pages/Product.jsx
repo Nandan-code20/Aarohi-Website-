@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { api, rupees } from '../api.js';
 import { useApp } from '../state.jsx';
@@ -9,6 +9,7 @@ import { asset } from '../base.js';
 import { FeedbackList, Stars, useFeedback } from './Feedback.jsx';
 
 import { EASE } from '../motion.js';
+import { hasTags } from '../lib/search.js';
 const LABELS = { size: 'Size', design: 'Design', style: 'Style', compartments: 'Compartments', item: 'Item' };
 const label = (a) => LABELS[a] || a[0].toUpperCase() + a.slice(1);
 
@@ -31,6 +32,7 @@ function bestFor(variants, axis, val, sel, axes) {
 export default function Product() {
   const { slug } = useParams();
   const nav = useNavigate();
+  const from = useLocation().state || {};   // { fabric, colour } chosen in the home-page filters
   const { user, addToWishlist, notify, products } = useApp();
   const [product, setProduct] = useState(null);
   const [error, setError] = useState(null);
@@ -52,7 +54,9 @@ export default function Product() {
       if (!live) return;
       const p = r.product;
       setProduct(p);
-      const first = p.variants.find((v) => v.stock_status !== 'Out of stock') || p.variants[0];
+      // open on a variant that matches the visitor's Fabric / Colour filter, if one does
+      const wanted = (v) => hasTags(v, from.fabric, from.colour);
+      const first = p.variants.find((v) => wanted(v) && v.stock_status !== 'Out of stock') || p.variants.find((v) => v.stock_status !== 'Out of stock') || p.variants[0];
       setSel({ ...first.options });
       document.title = `${p.name} — Aarohi`;
       try {   // recently viewed, newest first, in this browser only
@@ -61,7 +65,7 @@ export default function Product() {
       } catch { /* private mode */ }
     }).catch((e) => live && setError(e));
     return () => { live = false; document.title = 'Aarohi — handmade by women in Bangalore'; };
-  }, [slug]);
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps -- the filter only matters when the page opens
 
   const axes = product ? product.option_axes.filter((a) => valuesOf(product.variants, a).length > 0) : [];
   const variant = useMemo(() => product && (product.variants.find((v) => same(v.options, sel)) || product.variants[0]), [product, sel]);
@@ -210,6 +214,8 @@ export default function Product() {
               <tr><th scope="row">Category</th><td>{product.category}</td></tr>
               {product.subcategory && <tr><th scope="row">Type</th><td>{product.subcategory}</td></tr>}
               {summary.length > 0 && <tr><th scope="row">Your choice</th><td>{summary.join(' · ')}</td></tr>}
+              {(variant.fabrics || []).length > 0 && <tr><th scope="row">Fabric</th><td>{variant.fabrics.join(', ')}</td></tr>}
+              {(variant.colours || []).length > 0 && <tr><th scope="row">Colour</th><td>{variant.colours.join(', ')}</td></tr>}
               {(product.occasions || []).length > 0 && <tr><th scope="row">Good for</th><td>{product.occasions.join(', ')}</td></tr>}
               <tr><th scope="row">Made by</th><td>Women artisans of Dream School Foundation, Bengaluru</td></tr>
             </tbody>

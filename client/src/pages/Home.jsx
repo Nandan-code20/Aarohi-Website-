@@ -11,7 +11,7 @@ import { SkeletonCards } from '../components/Skeleton.jsx';
 import { useReveal, useRise } from '../motion.js';
 import { rupees } from '../api.js';
 import CatalogueViewer from '../catalogue/CatalogueViewer.jsx';
-import { matches } from '../lib/search.js';
+import { hasTags, matches } from '../lib/search.js';
 import HeroSlideshow from '../components/HeroSlideshow.jsx';
 import { FeedbackSection } from './Feedback.jsx';
 import { fullCatalogueSpec, originalCatalogueSpec } from '../catalogue/catalogue.js';
@@ -22,12 +22,26 @@ const BUDGETS = [['Any budget', () => true], ['Under ₹300', (p) => p.price_fro
 
 const SORTS = [['rel', 'Sort: Recommended'], ['az', 'Name: A–Z'], ['pa', 'Price: low to high'], ['pd', 'Price: high to low']];
 
+// Fabric / Colour pills, same look and behaviour as the occasion filter; hidden while no product has a value.
+function TagFilter({ label, any, values, value, onChange }) {
+  if (!values.length) return null;
+  return (
+    <div className="fgroup" role="group" aria-label={label}>
+      <span className="flabel" aria-hidden="true">{label}</span>
+      <button type="button" className="pill" aria-pressed={!value} onClick={() => onChange('')}>{any}</button>
+      {values.map((o) => <button key={o} type="button" className="pill" aria-pressed={value === o} onClick={() => onChange(o)}>{o}</button>)}
+    </div>
+  );
+}
+
 export default function Home() {
   const { products, productsError, loadProducts, query, setQuery } = useApp();
   const reveal = useReveal(); // sections below the first screen: heading, text, picture in turn
   const [cat, setCat] = useState('All');
   const [budget, setBudget] = useState(0);
   const [occasion, setOccasion] = useState('');
+  const [fabric, setFabric] = useState('');
+  const [colour, setColour] = useState('');
   const [sort, setSort] = useState('rel');
   const [cat_, setCatalogue] = useState(null); // {spec, downloadOnly}
   const openCatalogue = (downloadOnly) => products && setCatalogue({ spec: fullCatalogueSpec(products), downloadOnly, file: 'Aarohi-Catalogue-Today.pdf' });
@@ -38,14 +52,18 @@ export default function Home() {
     if (!products) return [];
     const term = query.trim();
     const list = products.filter((p) => (cat === 'All' || p.category === cat) && BUDGETS[budget][1](p)
-      && (!occasion || (p.occasions || []).includes(occasion)) && (!term || matches(p, term)));
+      && (!occasion || (p.occasions || []).includes(occasion)) && (!(fabric || colour) || p.variants.some((v) => hasTags(v, fabric, colour)))
+      && (!term || matches(p, term)));
     const by = { az: (a, b) => a.name.localeCompare(b.name), pa: (a, b) => a.price_from - b.price_from, pd: (a, b) => b.price_from - a.price_from }[sort];
     return by ? [...list].sort(by) : list;
-  }, [products, cat, query, budget, occasion, sort]);
+  }, [products, cat, query, budget, occasion, fabric, colour, sort]);
   const cats = ['All', ...CATEGORIES.filter((c) => products && products.some((p) => p.category === c))];
-  const occasions = products ? [...new Set(products.flatMap((p) => p.occasions || []))].sort() : [];
-  const filtered = cat !== 'All' || budget || occasion || query.trim() || sort !== 'rel';
-  const clearAll = () => { setQuery(''); setCat('All'); setBudget(0); setOccasion(''); setSort('rel'); };
+  const tagsOf = (key) => (products ? [...new Set(products.flatMap((p) => p[key] || []))].sort((a, b) => a.localeCompare(b)) : []);
+  const occasions = tagsOf('occasions');
+  const fabrics = tagsOf('fabrics');   // filled in Admin → Products (Fabric / Colour); each group stays hidden until used
+  const colours = tagsOf('colours');
+  const filtered = cat !== 'All' || budget || occasion || fabric || colour || query.trim() || sort !== 'rel';
+  const clearAll = () => { setQuery(''); setCat('All'); setBudget(0); setOccasion(''); setFabric(''); setColour(''); setSort('rel'); };
   useEffect(() => { if (query.trim()) document.getElementById('collection')?.scrollIntoView({ block: 'start' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickCategory = (c) => { setCat(c); requestAnimationFrame(() => document.getElementById('collection')?.scrollIntoView({ block: 'start' })); };
@@ -79,6 +97,8 @@ export default function Home() {
                 {occasions.map((o) => <button key={o} type="button" className="pill" aria-pressed={occasion === o} onClick={() => setOccasion(o)}>{o}</button>)}
               </div>
             )}
+            <TagFilter label="Fabric" any="Any fabric" values={fabrics} value={fabric} onChange={setFabric} />
+            <TagFilter label="Colour" any="Any colour" values={colours} value={colour} onChange={setColour} />
             <label className="visually-hidden" htmlFor="fSort">Sort</label>
             <select id="fSort" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             {filtered && <button type="button" className="btn ghost small" onClick={clearAll}>Clear all</button>}
@@ -90,12 +110,12 @@ export default function Home() {
           ) : !products ? (
             <ul className="floor" aria-label="Loading the collection">{Array.from({ length: 8 }, (_, k) => <li key={k} className="card sk"><div className="skimg" /><i /><i /></li>)}</ul>
           ) : shown.length === 0 ? (
-            <div className="empty"><p>Nothing matches{query ? ` “${query}”` : ' these choices'}{cat !== 'All' ? ` in ${cat}` : ''}.</p><button className="btn ghost" onClick={clearAll}>Show everything</button></div>
+            <div className="empty"><p>Nothing matches{query ? ` “${query}”` : ' these choices'}{cat !== 'All' ? ` in ${cat}` : ''}{[fabric, colour].filter(Boolean).length ? ` (${[fabric, colour].filter(Boolean).join(', ')})` : ''}.</p><button className="btn ghost" onClick={clearAll}>Show everything</button></div>
           ) : (
             <ul className="floor">
               {shown.map((p, i) => (
                 <motion.li key={p.slug} className="card" {...reveal(i % 4, 18)}>
-                  <Link to={`/product/${p.slug}`} className="tile" aria-labelledby={`t-${p.slug}`} aria-describedby={`d-${p.slug}`}>
+                  <Link to={`/product/${p.slug}`} state={fabric || colour ? { fabric, colour } : undefined} className="tile" aria-labelledby={`t-${p.slug}`} aria-describedby={`d-${p.slug}`}>
                     <div className="pic imw">
                       {p.photo ? <Photo src={p.photo} srcSet={p.photo_srcset || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1080px) 33vw, 25vw" alt="" eager={i < 4} />
                         : <><img className="ph" src={asset('/img/aarohi-logo.png')} alt="" /><span className="soon">Photo coming soon</span></>}

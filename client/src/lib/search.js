@@ -12,7 +12,8 @@ export function lev(a, b) {
   return d[a.length][b.length];
 }
 export function matches(p, term) {
-  const words = [p.name, p.category, p.subcategory, p.short_description, ...(p.occasions || []), ...p.variants.flatMap((v) => [v.details, ...Object.values(v.options)])]
+  const words = [p.name, p.category, p.subcategory, p.short_description, ...(p.occasions || []), ...(p.fabrics || []), ...(p.colours || []),
+    ...p.variants.flatMap((v) => [v.details, ...Object.values(v.options)])]
     .join(' ').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   return term.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every((t) => {
     const alts = [t, ...(SYNONYMS[t] || [])];
@@ -20,3 +21,6 @@ export function matches(p, term) {
   });
 }
 
+
+// Fabric and colour belong to variants: "Red" + "Canvas" shows a product only if one of its pieces is both.
+export const hasTags = (v, fabric, colour) => (!fabric || (v.fabrics || []).includes(fabric)) && (!colour || (v.colours || []).includes(colour));

@@ -283,6 +283,9 @@ table.plain td.r, table.plain th.r { text-align: right; font-variant-numeric: ta
 .admin .panel { background: var(--surface); padding: 20px; display: grid; gap: 16px; }
 .admin .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
 .admin input.cell { width: 90px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--surface-2); background: #fffdf9; text-align: right; font-variant-numeric: tabular-nums; }
+.admin .tags-cell { min-width: 170px; }
+.admin .tags-cell label { display: block; margin-top: 2px; }
+.admin .tags-cell input { width: 100%; min-height: 44px; padding: 4px 8px; border: 2px solid var(--surface-2); background: #fffdf9; font: inherit; }
 .admin .group-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 20px 0 8px; }
 .badge { display: inline-block; padding: 2px 8px; font-size: 0.8125rem; font-weight: 600; background: var(--surface-2); }
 .badge.published { background: #dde9e1; color: #1d3d2d; }

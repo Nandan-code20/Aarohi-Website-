@@ -106,3 +106,28 @@
       client/src/state.jsx (reads it once; false until loaded or if it fails).
       Check: build OK; /api/config false by default, true with SHOW_PRICES=true;
       server tests 35/35; browser checks 93/93.
+
+## Phase 2 (website features) — A. Fabric and colour filters (5 Nov 2026)
+- Owner's sheet (Aarohi_Rearranged_Master_Product_Data-v2.xlsx, sent 5 Nov) is the same as the seed sheet
+  (only the first header cell differs) and has no fabric or colour columns, so no values were imported.
+  The team fills them in Admin or in Excel (below).
+- Database: variants.fabric and variants.colours (comma-separated; added to existing databases on start).
+  Typed values are tidied: trimmed, first letter capital, no repeats (" cotton , Zari; COTTON " -> "Cotton, Zari").
+- API: every variant carries fabrics[] and colours[]; every product carries the fabrics[] and colours[] of its
+  published variants (unpublished/archived variants are not offered as filters).
+- Admin -> Products: Fabric and Colour boxes on every variant row (suggest words already used, so one filter is not
+  split into "Cotton"/"Cottton"); Admin -> Add: the same two fields. Changes are in the change log.
+- Admin -> Spreadsheet: products sheet has Fabric and Colour columns; uploading them shows the changes before applying;
+  an empty cell clears the value; "Read me" sheet explains them.
+- Home -> The full collection: Fabric and Colour pill groups next to Budget and Occasion (same look); each group
+  stays hidden until some product has a value. Fabric + Colour together match only a product with ONE piece that has
+  both. "Clear all" / "Show everything" reset them. Search also finds fabric and colour words.
+- Product page: Fabric and Colour rows in the details table for the chosen piece; arriving from a filter opens the
+  page on a matching piece (e.g. Colour: Blue opens the tote on its blue variant).
+- Files: server/src/db.js, server/src/lib/text.js, server/src/lib/catalogue.js, server/src/routes/admin.js,
+  server/src/routes/team.js, server/test/team.test.js, client/src/pages/Home.jsx, client/src/pages/Product.jsx,
+  client/src/lib/search.js, client/src/admin/Admin.jsx, client/src/styles.css.
+- Check: server tests 37/37 (2 new); client build OK; browser check at 390 and 1440 px: admin edit + save, filters,
+  combined filter with no match, clear, product page opens on matching piece, no page errors, no sideways scroll.
+- Not changed: when a visitor goes back from a product page the collection filters reset (as before, also budget
+  and occasion).

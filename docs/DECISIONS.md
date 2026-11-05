@@ -1,5 +1,13 @@
 # Decisions log (latest first)
 
+## Phase 2 — owner's answers (5 Nov 2026)
+- Look: keep the current website look (website.zip: Fraunces/Work Sans, terracotta/maroon, rounded) for Phase 2 work.
+  DESIGN.md's original Anek Latin / square-corner system is not applied. Settle the overall look later.
+- Delivery: a zip after each task (no repository).
+- Fabric and colour belong to variants (a tote's zari and canvas pieces differ). Values come from the team (Admin or
+  Excel); the 5 Nov sheet had none. Filters hidden until used.
+- Instagram feed (task C): waiting for the owner.
+
 ## Owner's answers — 29 Oct 2026
 | Q | Answer | Applied as |
 |---|---|---|

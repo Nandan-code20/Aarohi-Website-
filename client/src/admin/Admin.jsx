@@ -170,10 +170,13 @@ function VariantRow({ v, reload }) {
   const { notify } = useApp();
   const [price, setPrice] = useState(v.price);
   const [qty, setQty] = useState(v.quantity);
-  useEffect(() => { setPrice(v.price); setQty(v.quantity); }, [v.price, v.quantity]);
-  const dirty = Number(price) !== v.price || Number(qty) !== v.quantity;
+  const curFabric = (v.fabrics || []).join(', '), curColours = (v.colours || []).join(', ');
+  const [fabric, setFabric] = useState(curFabric);
+  const [colours, setColours] = useState(curColours);
+  useEffect(() => { setPrice(v.price); setQty(v.quantity); setFabric(curFabric); setColours(curColours); }, [v.price, v.quantity, curFabric, curColours]);
+  const dirty = Number(price) !== v.price || Number(qty) !== v.quantity || fabric.trim() !== curFabric || colours.trim() !== curColours;
   const save = async () => {
-    try { await api(`/admin/variants/${v.product_code}`, { method: 'PATCH', body: { price: Number(price), quantity: Number(qty) } }); notify(`${v.product_code} saved`); reload(); }
+    try { await api(`/admin/variants/${v.product_code}`, { method: 'PATCH', body: { price: Number(price), quantity: Number(qty), fabric, colours } }); notify(`${v.product_code} saved`); reload(); }
     catch (e) { notify(e.message, 'bad'); }
   };
   return (
@@ -186,6 +189,11 @@ function VariantRow({ v, reload }) {
       <td className="r" data-label="Stock"><label className="visually-hidden" htmlFor={`q-${v.product_code}`}>Stock</label>
         <input id={`q-${v.product_code}`} className="cell" type="number" min="0" value={qty} onChange={(e) => setQty(e.target.value)} disabled={v.status === 'deleted'} />
         {v.low_stock && v.status !== 'deleted' && <div><span className="badge low">Low</span></div>}</td>
+      <td data-label="Fabric · Colour" className="wide tags-cell">
+        <label className="small" htmlFor={`f-${v.product_code}`}>Fabric</label>
+        <input id={`f-${v.product_code}`} list="fabric-list" value={fabric} onChange={(e) => setFabric(e.target.value)} disabled={v.status === 'deleted'} placeholder="e.g. Cotton, Zari" />
+        <label className="small" htmlFor={`c-${v.product_code}`}>Colour</label>
+        <input id={`c-${v.product_code}`} list="colour-list" value={colours} onChange={(e) => setColours(e.target.value)} disabled={v.status === 'deleted'} placeholder="e.g. Red, Gold" /></td>
       <td data-label="Status"><span className={`badge ${v.status}`}>{v.status}</span></td>
       <td data-label="Photo">{v.status !== 'deleted' && <PhotoControl photo={v.photo} endpoint={`/admin/variants/${v.product_code}/photo`} label={v.product_code} reload={reload} />}</td>
       <td data-label="Actions" className="wide actions-cell">
@@ -195,6 +203,15 @@ function VariantRow({ v, reload }) {
       </td>
     </tr>
   );
+}
+
+// Suggestions for the Fabric / Colour boxes: every value already used, so the same word is reused (one filter, not two).
+const usedTags = (products, key) => [...new Set(products.flatMap((p) => p.variants.flatMap((v) => v[key] || [])))].sort();
+function TagLists({ products }) {
+  return (<>
+    <datalist id="fabric-list">{usedTags(products, 'fabrics').map((x) => <option key={x} value={x} />)}</datalist>
+    <datalist id="colour-list">{usedTags(products, 'colours').map((x) => <option key={x} value={x} />)}</datalist>
+  </>);
 }
 
 function Products({ data, reload }) {
@@ -211,6 +228,8 @@ function Products({ data, reload }) {
           <input id="aq" type="search" placeholder="Search name, ID or SKU" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <label className="small"><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> Show deleted</label>
       </div>
+      <p className="small soft">Fabric and Colour (comma-separated) feed the Fabric and Colour filters on the home page. Use the same words each time — the boxes suggest the ones already used. You can also fill them in Excel (Spreadsheet tab).</p>
+      <TagLists products={data.products} />
       {list.map((p) => (
         <section key={p.slug}>
           <div className="group-title">
@@ -228,7 +247,7 @@ function Products({ data, reload }) {
           {p.status !== 'deleted' && <OccasionsEdit p={p} reload={reload} />}
           <div className="table-wrap">
             <table className="plain stack">
-              <thead><tr><th>ID</th><th>SKU</th><th>Variant</th><th className="r">Price ₹</th><th className="r">Stock</th><th>Status</th><th>Photo</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>SKU</th><th>Variant</th><th className="r">Price ₹</th><th className="r">Stock</th><th>Fabric · Colour</th><th>Status</th><th>Photo</th><th>Actions</th></tr></thead>
               <tbody>{p.variants.filter((v) => showDeleted || v.status !== 'deleted').map((v) => <VariantRow key={v.product_code} v={v} reload={reload} />)}</tbody>
             </table>
           </div>
@@ -244,7 +263,7 @@ function Add({ data, codes, reload }) {
   const designs = codes.filter((c) => c.kind === 'design');
   const mods = codes.filter((c) => c.kind === 'modifier');
   const types = codes.filter((c) => c.kind === 'type');
-  const [v, setV] = useState({ product: '', details: '', options: {}, design_code: '', modifiers: ['', ''], price: '', quantity: '10', status: 'draft' });
+  const [v, setV] = useState({ product: '', details: '', options: {}, design_code: '', modifiers: ['', ''], price: '', quantity: '10', fabric: '', colours: '', status: 'draft' });
   const [preview, setPreview] = useState(null);
   const prod = products.find((p) => p.slug === v.product);
   const mods2 = v.modifiers.filter(Boolean);
@@ -266,9 +285,9 @@ function Add({ data, codes, reload }) {
     try {
       const options = Object.fromEntries(Object.entries(v.options).filter(([, x]) => x && x.trim()));
       const r = await api(`/admin/products/${v.product}/variants`, { method: 'POST', body: {
-        details: v.details, options, design_code: v.design_code, modifier_codes: mods2, price: Number(v.price), quantity: Number(v.quantity), status: v.status } });
+        details: v.details, options, design_code: v.design_code, modifier_codes: mods2, price: Number(v.price), quantity: Number(v.quantity), fabric: v.fabric, colours: v.colours, status: v.status } });
       notify(`Added ${r.variant.product_code} · ${r.variant.sku}`);
-      setV({ ...v, details: '', options: {}, price: '' }); reload();
+      setV({ ...v, details: '', options: {}, price: '', fabric: '', colours: '' }); reload();
     } catch (err) { notify(err.message, 'bad'); }
   }
 
@@ -295,6 +314,7 @@ function Add({ data, codes, reload }) {
     <div style={{ display: 'grid', gap: 20 }}>
       <form className="panel" onSubmit={addVariant}>
         <h2 style={{ fontSize: '1.375rem' }}>Add a variant</h2>
+        {data && <TagLists products={data.products} />}
         <p className="small">The Product ID and SKU are created automatically when you save.</p>
         <div className="grid2">
           <div className="field"><label htmlFor="vp">Product</label>
@@ -317,6 +337,10 @@ function Add({ data, codes, reload }) {
           ))}
           <div className="field"><label htmlFor="vpr">Price (₹)</label><input id="vpr" required type="number" min="0" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} /></div>
           <div className="field"><label htmlFor="vq">Stock</label><input id="vq" required type="number" min="0" value={v.quantity} onChange={(e) => setV({ ...v, quantity: e.target.value })} /></div>
+          <div className="field"><label htmlFor="vf">Fabric (optional)</label><input id="vf" list="fabric-list" value={v.fabric} onChange={(e) => setV({ ...v, fabric: e.target.value })} placeholder="e.g. Cotton, Zari" aria-describedby="vf-h" />
+            <span className="help" id="vf-h">Comma-separated. Used by the Fabric filter on the home page.</span></div>
+          <div className="field"><label htmlFor="vc">Colour (optional)</label><input id="vc" list="colour-list" value={v.colours} onChange={(e) => setV({ ...v, colours: e.target.value })} placeholder="e.g. Red, Gold" aria-describedby="vc-h" />
+            <span className="help" id="vc-h">Comma-separated. Used by the Colour filter on the home page.</span></div>
           <div className="field"><label htmlFor="vs">Status</label><select id="vs" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}>
             <option value="draft">Draft (hidden)</option><option value="published">Published</option></select></div>
         </div>

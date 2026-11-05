@@ -34,7 +34,7 @@ cd ../server && npm install && cp .env.example .env
 npm run seed                                            # only on an empty database
 npm run create-admin -- admin123@gmail.com 'admin@123'  # temporary password, changed at first login
 npm start                                               # http://localhost:3000/aarohi
-npm test                                                # 26 automated tests
+npm test                                                # 37 automated tests
 ```
 
 ## Where things are
@@ -53,6 +53,7 @@ npm test                                                # 26 automated tests
 | Your own details (FAQ answers, address, reply time, bulk-order terms, legal name) | `client/src/content/site.js`. Anything left `null` is not shown on the site. Rebuild the website after editing (`npm run build` in `client/`). |
 | Spreadsheets | Admin → **Spreadsheet**: download products (with prices and stock), enquiries, bulk requests and customers as Excel; upload the products sheet to change Price, Stock, Status or Short description (you see every change before it is applied). |
 | Team members | Admin → **Team** (owners only): add people by e-mail as **Owner** or **Editor**, change roles, switch accounts off. Editors cannot see customers or the team. |
+| Fabric and colour | Admin → **Products**: **Fabric** and **Colour** boxes on each variant (comma-separated, e.g. “Cotton, Zari”), or the Fabric / Colour columns of the products spreadsheet. They feed the home-page Fabric and Colour filters, which appear once a product has a value. |
 | Occasions and slideshow | Admin → **Products**: “Occasions” tags feed the home-page occasion filter; “Front-page slideshow position” picks the slideshow pieces. |
 | Google | `https://www.dsfindia.org/aarohi/sitemap.xml`: submit it in Google Search Console. Product pages carry product data for Google. |
 | Corporate and bulk requests | Website → **Corporate orders** (no account needed). Admin → **Bulk requests** to see them and set a status. |

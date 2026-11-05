@@ -79,6 +79,58 @@ test('occasions: admin tags products; public list carries them', async () => {
   assert.deepEqual((await anon.get('/api/products/diya')).body.product.occasions, ['Diwali', 'Housewarming']);
 });
 
+test('fabric and colour: admin sets them per variant (tidied), public product lists those of published variants only', async () => {
+  const tote = (await owner.get('/api/admin/products')).body.products.find((p) => p.slug === 'tote-bag');
+  const [a, b] = tote.variants.filter((v) => v.status === 'published');
+  let r = await owner.patch(`/api/admin/variants/${a.product_code}`, { fabric: ' cotton , Zari; COTTON ', colours: 'red, gold' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.variant.fabrics, ['Cotton', 'Zari']);
+  assert.deepEqual(r.body.variant.colours, ['Red', 'Gold']);
+  await owner.patch(`/api/admin/variants/${b.product_code}`, { fabric: 'Canvas', colours: 'Red' });
+  const log = (await owner.get(`/api/admin/change-log?entity=variant&ref=${a.product_code}`)).body.entries[0];
+  assert.deepEqual(log.changes.fabric, [null, 'Cotton, Zari']);
+  const anon = await client(app).init();
+  let pub = (await anon.get('/api/products/tote-bag')).body.product;
+  assert.deepEqual(pub.fabrics, ['Cotton', 'Zari', 'Canvas']);
+  assert.deepEqual(pub.colours, ['Red', 'Gold']);
+  assert.ok(pub.variants.find((v) => v.product_code === a.product_code).fabrics.includes('Zari'));
+  // an unpublished variant's fabric is not offered as a filter
+  await owner.post(`/api/admin/variants/${b.product_code}/unpublish`);
+  pub = (await anon.get('/api/products/tote-bag')).body.product;
+  assert.deepEqual(pub.fabrics, ['Cotton', 'Zari']);
+  await owner.post(`/api/admin/variants/${b.product_code}/publish`);
+  // clearing
+  r = await owner.patch(`/api/admin/variants/${b.product_code}`, { fabric: '', colours: null });
+  assert.deepEqual([r.body.variant.fabrics, r.body.variant.colours], [[], []]);
+  // products without any are listed with empty arrays
+  const all = (await anon.get('/api/products')).body.products;
+  assert.ok(all.every((p) => Array.isArray(p.fabrics) && Array.isArray(p.colours)));
+  assert.deepEqual(all.find((p) => p.slug === 'diya').fabrics, []);
+});
+
+test('spreadsheet: Fabric and Colour columns download and upload', async () => {
+  const res = await owner.getBinary('/api/admin/export/products');
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(res.body);
+  const ws = wb.getWorksheet('Products');
+  const header = ws.getRow(1).values.map(String);
+  assert.ok(header.includes('Fabric') && header.includes('Colour'));
+  const col = (n) => header.indexOf(n);
+  ws.eachRow((row) => {
+    if (row.getCell(col('Product ID')).value === 'AAR-001') { row.getCell(col('Fabric')).value = 'cotton, jute'; row.getCell(col('Colour')).value = 'Multicolour'; }
+  });
+  const data = (await wb.xlsx.writeBuffer()).toString('base64');
+  let r = await owner.post('/api/admin/import/products', { data });
+  const c = r.body.changes.find((x) => x.product_code === 'AAR-001');
+  assert.deepEqual(c.changes.fabric, [null, 'Cotton, Jute']);
+  assert.deepEqual(c.changes.colours, [null, 'Multicolour']);
+  r = await owner.post('/api/admin/import/products', { data, apply: true });
+  const v = (await owner.get('/api/admin/products')).body.products.flatMap((p) => p.variants).find((x) => x.product_code === 'AAR-001');
+  assert.deepEqual(v.fabrics, ['Cotton', 'Jute']);
+  // uploading the same file again changes nothing
+  r = await owner.post('/api/admin/import/products', { data });
+  assert.equal(r.body.changes.find((x) => x.product_code === 'AAR-001'), undefined);
+});
+
 test('uploaded photos get smaller copies for phones', async () => {
   const sharp = require('sharp');
   const png = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#1e3a8a' } }).png().toBuffer();

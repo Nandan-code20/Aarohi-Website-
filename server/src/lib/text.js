@@ -11,5 +11,18 @@ function normaliseMobile(input) {
   if (/^\+[1-9]\d{7,14}$/.test(raw)) return raw;
   return null;
 }
+// Fabric / colour lists typed by the team ("cotton, Zari ; cotton") → "Cotton, Zari" (trimmed, first letter capital,
+// no repeats ignoring case, at most 6 entries of up to 30 characters). Empty → null.
+function tagList(input) {
+  const seen = new Set(), out = [];
+  for (const raw of String(input == null ? '' : input).split(/[,;\n]/)) {
+    const t = raw.trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase()); out.push(t[0].toUpperCase() + t.slice(1));
+    if (out.length === 6) break;
+  }
+  return out.length ? out.join(', ') : null;
+}
+const splitTags = (s) => (s ? String(s).split(',').map((x) => x.trim()).filter(Boolean) : []);
 const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
-module.exports = { slugify, normaliseMobile, rupees };
+module.exports = { slugify, normaliseMobile, rupees, tagList, splitTags };

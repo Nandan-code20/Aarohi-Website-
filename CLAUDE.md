@@ -13,7 +13,7 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 35 tests, temp DB per file
+npm test                                      # node:test + supertest, 37 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
@@ -84,5 +84,5 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 3. What the code ships today (CHANGELOG Phase 1–3, `tokens.css` + `ui.css` loaded last): website.zip look — terracotta
    `#B5502E`, maroon `#7A2B29`, cream `#FBF3E6`, olive, gold; **Fraunces** headings + **Work Sans** body; pill buttons,
    rounded cards with shadows. Anek Latin is loaded but used only for the catalogue PDFs.
-Until the owner decides, new UI must **reuse existing classes and tokens** (`.btn`, `.pill`, `.field`, `.form`,
+**Owner, 5 Nov 2026: keep the current (layer 3) look for Phase 2.** New UI must **reuse existing classes and tokens** (`.btn`, `.pill`, `.field`, `.form`,
 `var(--…)` from `tokens.css`) so it matches the pages around it, and must not introduce a third look.

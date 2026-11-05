@@ -21,6 +21,8 @@ function migrate(d) {
   if (!has('products', 'photo')) d.exec(`ALTER TABLE products ADD COLUMN photo TEXT`);
   if (!has('products', 'featured')) d.exec(`ALTER TABLE products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`);   // 1..n = slideshow order, 0 = not shown
   if (!has('products', 'occasions')) d.exec(`ALTER TABLE products ADD COLUMN occasions TEXT NOT NULL DEFAULT '[]'`);   // e.g. ["Diwali","Office"]
+  if (!has('variants', 'fabric')) d.exec(`ALTER TABLE variants ADD COLUMN fabric TEXT`);     // "Cotton, Zari" (comma-separated) — shop filter
+  if (!has('variants', 'colours')) d.exec(`ALTER TABLE variants ADD COLUMN colours TEXT`);   // "Red, Gold" (comma-separated) — shop filter
   if (!has('users', 'staff_role')) d.exec(`ALTER TABLE users ADD COLUMN staff_role TEXT`);   // admins: 'owner' (default) or 'editor'
   if (!has('users', 'consent_at')) d.exec(`ALTER TABLE users ADD COLUMN consent_at TEXT`);   // privacy consent given at sign-up
   // Databases seeded before 31 Oct 2026 have no product descriptions: fill empty ones from the printed catalogue.

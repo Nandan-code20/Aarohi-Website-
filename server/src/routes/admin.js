@@ -6,6 +6,7 @@ const db = require('../db');
 const audit = require('../lib/audit');
 const cat = require('../lib/catalogue');
 const config = require('../config');
+const { tagList } = require('../lib/text');
 
 const STATUSES = ['draft', 'published', 'archived', 'deleted'];
 const optionsSchema = z.record(z.string().max(40), z.string().trim().min(1).max(80)).default({});
@@ -36,6 +37,8 @@ const variantIn = z.object({
   short_description: z.string().trim().max(500).optional().nullable(),
   long_description: z.string().trim().max(5000).optional().nullable(),
   search_tags: z.string().trim().max(500).optional().nullable(),
+  fabric: z.string().max(300).optional().nullable(),    // comma-separated, e.g. "Cotton, Zari"
+  colours: z.string().max(300).optional().nullable(),   // comma-separated, e.g. "Red, Gold"
   sort_order: z.number().int().min(0).max(9999).default(0),
   status: z.enum(['draft', 'published']).default('draft'),
 });
@@ -137,9 +140,9 @@ module.exports = function adminRoutes() {
       if (d().prepare(`SELECT 1 FROM variants WHERE sku=?`).get(sku)) throw Object.assign(new Error(`SKU ${sku} already exists`), { status: 409 });
       const name = b.name || prod.name;
       const url_slug = cat.uniqueSlug('variants', 'url_slug', `${name} ${b.details}`);
-      d().prepare(`INSERT INTO variants (product_code,sku,product_id,name,details,options,price,quantity,short_description,url_slug,search_tags,long_description,sort_order,status,updated_by)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(product_code, sku, prod.id, name, b.details, JSON.stringify(b.options), b.price, b.quantity,
-        b.short_description || null, url_slug, b.search_tags || null, b.long_description || null, b.sort_order, b.status, req.user.email);
+      d().prepare(`INSERT INTO variants (product_code,sku,product_id,name,details,options,price,quantity,short_description,url_slug,search_tags,long_description,fabric,colours,sort_order,status,updated_by)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(product_code, sku, prod.id, name, b.details, JSON.stringify(b.options), b.price, b.quantity,
+        b.short_description || null, url_slug, b.search_tags || null, b.long_description || null, tagList(b.fabric), tagList(b.colours), b.sort_order, b.status, req.user.email);
       return product_code;
     });
     let product_code;
@@ -156,6 +159,7 @@ module.exports = function adminRoutes() {
     if (!p.success) return bad(res, p.error);
     const b = { ...p.data };
     if (b.options) b.options = JSON.stringify(b.options);
+    for (const k of ['fabric', 'colours']) if (k in b) b[k] = tagList(b[k]);
     const keys = Object.keys(b);
     if (!keys.length) return res.status(400).json({ error: 'VALIDATION', message: 'Nothing to update.' });
     d().prepare(`UPDATE variants SET ${keys.map((k) => `${k}=@${k}`).join(',')}, updated_at=@now, updated_by=@by WHERE id=@id`)

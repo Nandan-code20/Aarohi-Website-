@@ -1,7 +1,7 @@
 // Product ID / SKU generation and catalogue read helpers.
 const db = require('../db');
 const config = require('../config');
-const { slugify } = require('./text');
+const { slugify, splitTags } = require('./text');
 
 // ---- Product ID: AAR-### from a counter that only ever goes up (deleted numbers are never reused) ----
 function formatCode(n) { return 'AAR-' + String(n).padStart(3, '0'); }
@@ -64,7 +64,7 @@ function variantPublic(v) {
   return {
     product_code: v.product_code, sku: v.sku, name: v.name, details: v.details, options: parse(v.options, {}),
     price: v.price, stock_status: stockStatus(v.quantity), short_description: v.short_description,
-    url_slug: v.url_slug, long_description: v.long_description,
+    url_slug: v.url_slug, long_description: v.long_description, fabrics: splitTags(v.fabric), colours: splitTags(v.colours),
     photo: v.photo ? `${config.basePath}/uploads/${v.photo}` : null, photo_srcset: photoSizes(v.photo),
   };
 }
@@ -81,6 +81,12 @@ function productBase(p) {
     occasions: parse(p.occasions, []) };
 }
 
+// A product's fabrics and colours = those of its variants (only the variants passed in, i.e. published ones on the public site).
+function tagsOf(variants) {
+  const uniq = (key) => { const m = new Map(); for (const v of variants) for (const t of v[key]) if (!m.has(t.toLowerCase())) m.set(t.toLowerCase(), t); return [...m.values()]; };
+  return { fabrics: uniq('fabrics'), colours: uniq('colours') };
+}
+
 function listPublic() {
   const d = db.get();
   const products = d.prepare(`SELECT * FROM products WHERE status='published' ORDER BY sort_order, name`).all();
@@ -89,7 +95,7 @@ function listPublic() {
     const variants = vs.all(p.id).map(variantPublic);
     if (!variants.length) return null;
     const prices = variants.map((v) => v.price);
-    return { ...productBase(p), price_from: Math.min(...prices), price_to: Math.max(...prices), variants };
+    return { ...productBase(p), price_from: Math.min(...prices), price_to: Math.max(...prices), ...tagsOf(variants), variants };
   }).filter(Boolean);
 }
 function getPublic(slug) { return listPublic().find((p) => p.slug === slug) || null; }
