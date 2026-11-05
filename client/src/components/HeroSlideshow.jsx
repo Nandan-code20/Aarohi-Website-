@@ -1,0 +1,71 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { asset } from '../base.js';
+
+const IN_OUT = [0.77, 0, 0.175, 1];   // on-screen movement: ease-in-out (animate skill)
+const EVERY = 5500;                   // ms per slide
+
+// Front-page slideshow of the products the team picked (Admin → Products → front-page slideshow).
+// Pauses on hover, keyboard focus and the Pause button; never moves by itself for visitors who reduce motion
+// (WCAG 2.2.2: moving content needs a way to pause it).
+export default function HeroSlideshow({ products, fallback }) {
+  const slides = (products || []).filter((p) => p.featured > 0 && p.photo).sort((a, b) => a.featured - b.featured);
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [hold, setHold] = useState(false);          // pointer over it or keyboard focus inside
+  const n = slides.length;
+  const auto = n > 1 && !reduce && !paused && !hold;
+  const started = useRef(false);
+
+  useEffect(() => { if (i >= n && n) setI(0); }, [n, i]);
+  useEffect(() => {
+    if (!auto) return undefined;
+    const t = setTimeout(() => { started.current = true; setDir(1); setI((x) => (x + 1) % n); }, EVERY);
+    return () => clearTimeout(t);
+  }, [auto, i, n]);
+
+  if (!n) return <figure className="hero-photo"><img src={asset(fallback)} alt="Hand-painted Aarohi sling bags laid out among marigolds and diyas" /></figure>;
+
+  const go = (d) => { started.current = true; setDir(d); setI((x) => (x + d + n) % n); };
+  const slide = slides[Math.min(i, n - 1)];
+  const move = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.4 } }, exit: { opacity: 0, transition: { duration: 0.4 } } }
+    : {
+        initial: (d) => ({ transform: `translateX(${d * 100}%)` }),
+        animate: { transform: 'translateX(0%)', transition: { duration: 0.85, ease: IN_OUT } },
+        exit: (d) => ({ transform: `translateX(${d * -100}%)`, transition: { duration: 0.85, ease: IN_OUT } }),
+      };
+
+  return (
+    <section className="hero-photo hero-show" aria-roledescription="carousel" aria-label="Pieces from the collection"
+      onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}>
+      <AnimatePresence initial={false} custom={dir}>
+        <motion.div key={slide.slug} className="slide" custom={dir} variants={{ initial: move.initial, animate: move.animate, exit: move.exit }}
+          initial="initial" animate="animate" exit="exit" role="group" aria-roledescription="slide" aria-label={`${Math.min(i, n - 1) + 1} of ${n}: ${slide.name}`}>
+          <Link to={`/product/${slide.slug}`} tabIndex={-1} aria-hidden="true" className="slide-pic">
+            <motion.img src={asset(slide.photo)} srcSet={slide.photo_srcset || undefined} sizes="(max-width: 860px) 100vw, 62vw" alt="" draggable="false"
+              initial={reduce || !started.current ? false : { transform: 'scale(1.06)' }}
+              animate={reduce ? undefined : { transform: 'scale(1)', transition: { duration: 6, ease: [0.23, 1, 0.32, 1] } }} />
+          </Link>
+          <div className="slide-caption">
+            <Link to={`/product/${slide.slug}`}>{slide.name}</Link>
+            {(slide.short_description || slide.variants[0].short_description) && <span className="slide-desc">{slide.short_description || slide.variants[0].short_description}</span>}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+      {n > 1 && (
+        <div className="show-controls">
+          <button type="button" onClick={() => go(-1)} aria-label="Previous piece">‹</button>
+          {!reduce && <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? 'Play the slideshow' : 'Pause the slideshow'}>{paused ? '▶' : '❚❚'}</button>}
+          <button type="button" onClick={() => go(1)} aria-label="Next piece">›</button>
+          <span className="show-dots" aria-hidden="true">{slides.map((s, k) => <i key={s.slug} className={k === Math.min(i, n - 1) ? 'on' : ''} />)}</span>
+        </div>
+      )}
+      <p className="visually-hidden" aria-live={auto ? 'off' : 'polite'}>{`${slide.name}, ${Math.min(i, n - 1) + 1} of ${n}`}</p>
+    </section>
+  );
+}

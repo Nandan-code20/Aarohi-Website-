@@ -1,0 +1,308 @@
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { ORG } from '../content/site.js';
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
+import { EASE } from '../motion.js';
+import { isVerified, useApp } from '../state.jsx';
+import { asset } from '../base.js';
+import { rupees } from '../api.js';
+import { matches } from '../lib/search.js';
+import { sendEnquiry } from '../pages/enquire.js';
+
+function WishlistCount({ n }) {
+  // Feedback when the count changes: a single spring pulse (not on first render).
+  const [scope, animate] = useAnimate();
+  const reduce = useReducedMotion();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (scope.current && !reduce) animate(scope.current, { transform: ['scale(1)', 'scale(1.18)', 'scale(1)'] }, { duration: 0.4, ease: [0.23, 1, 0.32, 1] });
+  }, [n, animate, scope, reduce]);
+  if (!n) return null;
+  return <span ref={scope} className="count" aria-label={`${n} items`}>{n}</span>;
+}
+
+const NAV = [
+  { to: '/', label: 'Collection', end: true },
+  { to: '/about', label: 'About' },
+  { to: '/corporate-orders', label: 'Corporate orders' },
+  { to: '/how-ordering-works', label: 'How ordering works' },
+  { to: '/feedback', label: 'Feedback' },
+  { to: '/contact', label: 'Contact' },
+];
+
+// Search box in the header, as in the prototype: suggestions with photos while typing; Enter shows all results.
+function HeaderSearch() {
+  const { products, query, setQuery } = useApp();
+  const nav = useNavigate();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const box = useRef(null);
+  const sugg = query.trim().length >= 2 && products ? products.filter((p) => matches(p, query.trim())).slice(0, 5) : [];
+  const showAll = () => { setOpen(false); if (pathname !== '/') nav('/#collection'); else document.getElementById('collection')?.scrollIntoView(); };
+  const pick = (p) => { setOpen(false); setQuery(''); nav(`/product/${p.slug}`); };
+  useEffect(() => {
+    const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close); return () => document.removeEventListener('pointerdown', close);
+  }, []);
+  return (
+    <div className="search" ref={box} role="search">
+      <label htmlFor="q" className="visually-hidden">Search the collection</label>
+      <input id="q" type="search" placeholder="Search bags, notebooks, diyas…" autoComplete="off" value={query}
+        role="combobox" aria-expanded={open && query.trim().length >= 2} aria-controls="sug" aria-autocomplete="list"
+        aria-activedescendant={hi >= 0 && sugg[hi] ? `sg-${sugg[hi].slug}` : undefined}
+        onChange={(e) => { setQuery(e.target.value); setOpen(true); setHi(-1); }} onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, sugg.length - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, -1)); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (hi >= 0 && sugg[hi]) pick(sugg[hi]); else showAll(); }
+          else if (e.key === 'Escape') setOpen(false);
+        }} />
+      {query && <button type="button" className="qc" aria-label="Clear search" onClick={() => { setQuery(''); setOpen(false); }}>✕</button>}
+      <button type="button" className="qgo" aria-label="Show search results" onClick={showAll}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
+      </button>
+      {open && query.trim().length >= 2 && (
+        <ul id="sug" className="sug" role="listbox" aria-label="Suggestions">
+          {sugg.length ? sugg.map((p, k) => (
+            <li key={p.slug} id={`sg-${p.slug}`} role="option" aria-selected={k === hi} className={k === hi ? 'sg on' : 'sg'}
+              onPointerDown={(e) => { e.preventDefault(); pick(p); }}>
+              {p.photo ? <img src={asset(p.photo)} alt="" /> : <span className="sg-ph" aria-hidden="true" />}
+              <span><strong>{p.name}</strong><small>{p.category}</small></span>
+            </li>
+          )) : <li className="sg0" role="option" aria-selected="false">No pieces match “{query}”.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function Header() {
+  const { user, wishlistCount, setDrawer } = useApp();
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const btn = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12); on();
+    window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current && btn.current.focus(); } };
+    document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+  const admin = user && user.role === 'admin';
+  const reduce = useReducedMotion();
+  const menuMotion = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } }
+    : { initial: { opacity: 0, transform: 'translateY(-12px) scale(0.98)' },
+        animate: { opacity: 1, transform: 'translateY(0px) scale(1)', transition: { duration: 0.32, ease: EASE } },
+        exit: { opacity: 0, transform: 'translateY(-8px) scale(0.98)', transition: { duration: 0.18, ease: EASE } } };
+  return (
+    <header className={`site-header ${scrolled ? 'sc' : ''}`}>
+      <a className="skip" href="#main">Skip to content</a>
+      <div className="bar">
+        <Link to="/" className="logo" aria-label="Aarohi home"><img src={asset('/img/aarohi-logo.png')} alt="Aarohi by Dream School Foundation" width="139" height="46" /></Link>
+        <HeaderSearch />
+        <div className="nav-actions">
+          {user ? <Link className="btn small quiet nav-account" to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}</Link>
+            : <Link className="btn small quiet nav-account" to="/login">Login</Link>}
+          {!admin && (
+            <button type="button" className="cartbtn" onClick={() => setDrawer(true)} aria-label={`Enquiry list, ${wishlistCount} ${wishlistCount === 1 ? 'piece' : 'pieces'}`}>
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M7 4h10l1 4h3v2h-1.2l-1.6 9.1A2 2 0 0 1 16.2 21H7.8a2 2 0 0 1-2-1.9L4.2 10H3V8h3l1-4Zm1.6 2-.5 2h7.8l-.5-2H8.6ZM6.2 10l1.6 9h8.4l1.6-9H6.2ZM9 12h2v5H9v-5Zm4 0h2v5h-2v-5Z"/></svg>
+              <span className="cart-label">Enquiry list</span>
+              <WishlistCount n={wishlistCount} />
+            </button>
+          )}
+          <button ref={btn} type="button" className="menu-btn" aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Menu'} onClick={() => setOpen(!open)}>
+            <span className="bars" aria-hidden="true" /><span className="bars" aria-hidden="true" /><span className="bars" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <nav aria-label="Main" className="subnav">
+        <div className="subnav-in">
+          {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
+          <a className="subnav-dsf" href="https://www.dsfindia.org/">← Dream School Foundation</a>
+        </div>
+      </nav>
+      <AnimatePresence>
+      {open && (
+        <motion.nav key="menu" id="site-menu" aria-label="Menu" className="menu-panel" {...menuMotion}>
+          {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
+          {user ? <NavLink to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}</NavLink> : <NavLink to="/login">Log in or create an account</NavLink>}
+          <a href="https://www.dsfindia.org/">← Dream School Foundation</a>
+        </motion.nav>
+      )}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+// The enquiry list as a drawer from the right (the prototype's cart). The full page keeps the message, catalogue and bulk options.
+export function EnquiryDrawer() {
+  const { drawer, setDrawer, wishlist, setQuantity, removeItem, user, notify } = useApp();
+  const nav = useNavigate();
+  const panel = useRef(null);
+  const [busy, setBusy] = useState(null);
+  const { pathname } = useLocation();
+  useEffect(() => { setDrawer(false); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const last = document.activeElement;
+    const onKey = (e) => { if (e.key === 'Escape') setDrawer(false); };
+    document.addEventListener('keydown', onKey); document.body.style.overflow = 'hidden';
+    setTimeout(() => panel.current && panel.current.focus(), 30);
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; if (last && last.focus) last.focus(); };
+  }, [drawer, setDrawer]);
+  const live = wishlist.filter((i) => i.available);
+  const total = live.reduce((t, i) => t + i.line_total, 0);
+  const pieces = live.reduce((t, i) => t + i.quantity, 0);
+  const update = (p) => p.catch((e) => notify(e.message, 'bad'));
+  async function send(channel) {
+    if (!user) { setDrawer(false); nav('/register?next=/enquiry-list', { state: { reason: 'Create a free account to send your enquiry list. Your pieces stay in the list.' } }); return; }
+    if (!isVerified(user)) { setDrawer(false); nav('/account/verify?next=/enquiry-list'); return; }
+    setBusy(channel);
+    try { const r = await sendEnquiry(channel, { source: 'wishlist' }); notify(`Enquiry ${r.reference} saved.`); setDrawer(false); nav('/enquiry-list'); }
+    catch (e) { notify(e.message, 'bad'); } finally { setBusy(null); }
+  }
+  return (
+    <>
+    <AnimatePresence>
+      {drawer && <motion.div key="shade" className="shade" onClick={() => setDrawer(false)} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.18 } }} />}
+    </AnimatePresence>
+    <AnimatePresence>
+      {drawer && (
+          <motion.aside key="cart" id="cart" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cart-h"
+            initial={{ transform: 'translateX(100%)' }} animate={{ transform: 'translateX(0%)', transition: { duration: 0.28, ease: EASE } }} exit={{ transform: 'translateX(100%)', transition: { duration: 0.22, ease: EASE } }}>
+            <div className="ch"><h2 id="cart-h">Your enquiry list</h2><button type="button" onClick={() => setDrawer(false)} aria-label="Close the enquiry list">✕</button></div>
+            <div className="items">
+              {wishlist.length === 0 ? <p className="cart-empty">Nothing here yet. Open a piece and press “Add to enquiry”.</p> : wishlist.map((i) => (
+                <div className="it" key={i.id}>
+                  {i.variant.photo || i.product.photo ? <img src={asset(i.variant.photo || i.product.photo)} alt="" /> : <span className="it-ph" />}
+                  <div className="i">
+                    <Link to={`/product/${i.product.slug}`}>{i.description}</Link>
+                    {i.available ? <small>{i.quantity} × {rupees(i.variant.price)} = <b>{rupees(i.line_total)}</b></small> : <small className="it-off">No longer available</small>}
+                    <div className="q">
+                      {i.available && <>
+                        <button type="button" aria-label={`Fewer ${i.description}`} disabled={i.quantity <= 1} onClick={() => update(setQuantity(i.id, i.quantity - 1))}>−</button>
+                        <span aria-live="polite">{i.quantity}</span>
+                        <button type="button" aria-label={`More ${i.description}`} onClick={() => update(setQuantity(i.id, i.quantity + 1))}>+</button>
+                      </>}
+                      <button type="button" className="rm" onClick={() => update(removeItem(i.id))}>Remove</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="cf">
+              <div className="sub"><span>Estimated total</span><span>{rupees(total)}</span></div>
+              <p className="hint">{pieces} {pieces === 1 ? 'piece' : 'pieces'} · no online payment; we confirm price and delivery with you.</p>
+              <button type="button" className="btn wa" disabled={!live.length || !!busy} onClick={() => send('whatsapp')}>{busy === 'whatsapp' ? 'Opening WhatsApp…' : 'Send enquiry on WhatsApp'}</button>
+              <button type="button" className="btn em" disabled={!live.length || !!busy} onClick={() => send('email')}>{busy === 'email' ? 'Opening e-mail…' : 'Send enquiry by email'}</button>
+              <Link className="linkb" to="/enquiry-list">Open the full list: add a message, your own catalogue PDF or a bulk quote</Link>
+            </div>
+          </motion.aside>
+      )}
+    </AnimatePresence>
+    </>
+  );
+}
+
+// Footer in the website.zip style: dark, four columns, DSF badge. Contact details come only from content/site.js.
+export function Footer() {
+  const { user } = useApp();
+  return (
+    <footer className="site-footer">
+      <div className="container footer-top">
+        <div className="footer-brand">
+          <Link to="/" className="logo-mark" aria-label="Aarohi home">aar<span>o</span>hi</Link>
+          <p>Handmade bags, laptop sleeves, pouches and festive décor by women artisans of {ORG.name}, Bangalore.</p>
+          <a className="dsf-badge" href="https://www.dsfindia.org/">
+            <img src={asset('/img/dsf-logo.png')} alt="" width="92" height="32" loading="lazy" />
+            <span>An initiative of<br />{ORG.name}</span>
+          </a>
+        </div>
+        <nav className="footer-col" aria-label="Footer">
+          <h2>Explore</h2>
+          <ul>
+            <li><Link to="/#collection">Collection</Link></li>
+            <li><Link to="/about">About Aarohi</Link></li>
+            <li><Link to="/how-ordering-works">How ordering works</Link></li>
+            <li><Link to="/feedback">Customer feedback</Link></li>
+            <li><Link to="/contact">Contact</Link></li>
+          </ul>
+        </nav>
+        <div className="footer-col">
+          <h2>Orders</h2>
+          <ul>
+            <li><Link to="/corporate-orders">Corporate and bulk orders</Link></li>
+            <li><Link to="/enquiry-list">Your enquiry list</Link></li>
+            <li>{user ? <Link to={user.role === 'admin' ? '/admin' : '/account'}>{user.role === 'admin' ? 'Admin' : 'Your account'}</Link> : <Link to="/login">Log in or create an account</Link>}</li>
+            <li><a href="https://www.dsfindia.org/">Dream School Foundation</a></li>
+          </ul>
+        </div>
+        <div className="footer-col">
+          <h2>Get in touch</h2>
+          <ul>
+            <li><a href={`https://wa.me/${ORG.whatsapp}`}>WhatsApp {ORG.whatsappDisplay}</a></li>
+            <li><a href={`mailto:${ORG.email}`}>{ORG.email}</a></li>
+          </ul>
+          {ORG.address && <address>{ORG.name}{'\n'}{ORG.address}</address>}
+          <p className="footer-note">No online payment: send an enquiry and we confirm price, availability and delivery with you.</p>
+        </div>
+      </div>
+      <div className="container footer-bottom">
+        <span>© {new Date().getFullYear()} {ORG.legalName || ORG.name}</span>
+        <span className="footer-legal"><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link></span>
+        <span><a href={ORG.website}>www.dsfindia.org/aarohi</a></span>
+      </div>
+    </footer>
+  );
+}
+
+export function Toast() {
+  const { toast } = useApp();
+  const reduce = useReducedMotion();
+  const off = reduce ? {} : { transform: 'translateY(100%)' };
+  const on = reduce ? {} : { transform: 'translateY(0%)' };
+  return (
+    <div className="toast-zone" role="status" aria-live="polite">
+      <AnimatePresence>
+        {toast && (
+          <motion.div key={toast.id} className={`toast ${toast.tone === 'bad' ? 'bad' : ''}`}
+            initial={{ opacity: 0, ...off }}
+            animate={{ opacity: 1, ...on, transition: { duration: 0.24, ease: EASE } }}
+            exit={{ opacity: 0, ...off, transition: { duration: 0.18, ease: EASE } }}>
+            {toast.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export default function Layout() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) { const el = document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView(); return; } }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return (
+    <>
+      <Header />
+      <main id="main" tabIndex={-1}><Outlet /></main>
+      <Footer />
+      <EnquiryDrawer />
+      {!pathname.startsWith('/admin') && (
+        <a className="wa-float" href={`https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent('Hello Aarohi, I have a question.')}`} target="_blank" rel="noopener" aria-label={`Chat with Aarohi on WhatsApp, ${ORG.whatsappDisplay}`}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2.4 1.2 4.6 3.1 6.1L5.4 21l4-2.1c.8.2 1.7.3 2.6.3 5 0 9-3.6 9-8.1S17 3 12 3Zm-3.5 9.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/></svg>
+          <span>WhatsApp</span>
+        </a>
+      )}
+      <Toast />
+    </>
+  );
+}

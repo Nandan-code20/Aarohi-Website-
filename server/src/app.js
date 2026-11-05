@@ -1,0 +1,131 @@
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const rateLimit = require('express-rate-limit');
+const config = require('./config');
+const db = require('./db');
+const cat = require('./lib/catalogue');
+const { loadUser, csrf, requireAdmin } = require('./middleware/auth');
+
+// Rate limits per IP. `scale` lets tests loosen them.
+function makeLimits(scale = 1) {
+  const mk = (windowMin, max) => rateLimit({ windowMs: windowMin * 60000, limit: Math.max(1, Math.round(max * scale)),
+    standardHeaders: 'draft-7', legacyHeaders: false,
+    message: { error: 'RATE_LIMIT', message: 'Too many attempts. Please wait a few minutes and try again.' } });
+  return { api: mk(15, 900), login: mk(15, 30), register: mk(60, 30), mailer: mk(60, 10), otp: mk(10, 5), enquiry: mk(60, 30) };
+}
+
+function createApp({ limitScale = 1 } = {}) {
+  db.open();
+  const app = express();
+  app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
+  app.disable('x-powered-by');
+  app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: {
+    'img-src': ["'self'", 'data:', 'blob:'],
+    // the contact map (home page) is a Google Maps frame that loads only after the visitor presses "Show map"
+    'frame-src': ["'self'", 'https://www.google.com'],
+    // only force https once the site is served over https (otherwise local http testing breaks)
+    'upgrade-insecure-requests': config.cookieSecure ? [] : null,
+  } } }));
+  // photo uploads (admin) carry an image as base64, so they get a larger body limit than everything else
+  const smallJson = express.json({ limit: '200kb' }), photoJson = express.json({ limit: '15mb' });
+  // Everything lives under BASE_PATH (/aarohi on dsfindia.org); the rest of the domain belongs to WordPress.
+  const site = express.Router();
+  site.use((req, res, next) => (/^\/api\/admin\/(variants|products)\/[\w-]+\/photo$/.test(req.path) ? photoJson : smallJson)(req, res, next));
+  site.use(cookieParser());
+  const limits = makeLimits(limitScale);
+
+  site.get('/api/health', (req, res) => res.json({ ok: true }));
+  site.use('/api', limits.api, loadUser, csrf);
+  site.use('/api/auth', require('./routes/auth')(limits));
+
+  // public catalogue (only published products with published variants; no stock numbers)
+  site.get('/api/products', (req, res) => res.json({ products: cat.listPublic() }));
+  site.get('/api/products/:slug', (req, res) => {
+    const p = cat.getPublic(req.params.slug);
+    if (!p) return res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found.' });
+    res.json({ product: p });
+  });
+  site.get('/api/config', (req, res) => res.json({ contact: config.contact, showPrices: config.showPrices }));
+
+  site.use('/api', require('./routes/customer')(limits));
+  site.use('/api', require('./routes/bulk')(limits));
+  site.use('/api', require('./routes/feedback')(limits));
+  site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/feedback').admin(), require('./routes/team')());
+
+  site.get('/sitemap.xml', (req, res) => {
+    const urls = ['', '/about', '/how-ordering-works', '/corporate-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];
+    res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
+      + urls.map((u) => `  <url><loc>${config.appUrl}${u}</loc></url>`).join('\n') + '\n</urlset>\n');
+  });
+  site.use('/api', (req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Unknown API route.' }));
+
+  // uploaded photos and (from phase d) the built React front end
+  fs.mkdirSync(config.uploadsDir, { recursive: true });
+  site.use('/uploads', express.static(config.uploadsDir, { maxAge: '7d', fallthrough: false }));
+  const client = path.join(__dirname, '..', '..', 'client', 'dist');
+  if (fs.existsSync(client)) {
+    site.use(express.static(client, { maxAge: '1h', index: false }));
+    // index.html is re-read when a new website build replaces it, so updating the site needs no server restart
+    const shellFile = path.join(client, 'index.html');
+    let shellCache = { mtime: 0, html: '' };
+    const getShell = () => {
+      const m = fs.statSync(shellFile).mtimeMs;
+      if (m !== shellCache.mtime) shellCache = { mtime: m, html: fs.readFileSync(shellFile, 'utf8') };
+      return shellCache.html;
+    };
+    const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const page = (title, description, image, url, jsonld) => getShell()
+      .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
+      .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(description)}" />`)
+      .replace('</head>', `<meta property="og:type" content="website" /><meta property="og:site_name" content="Aarohi" />`
+        + `<meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(description)}" />`
+        + `<meta property="og:url" content="${esc(url)}" /><meta property="og:image" content="${esc(image)}" />`
+        + `<meta name="twitter:card" content="summary_large_image" /><link rel="canonical" href="${esc(url)}" />`
+        + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : '') + '</head>');
+    const abs = (u) => new URL(u, config.appUrl).href;
+    site.get('/product/:slug', (req, res) => {
+      const p = cat.getPublic(req.params.slug);
+      if (!p) return res.status(404).type('html').send(page('Not found — Aarohi', 'This piece is not available.', abs('/img/hero-slings.webp'), abs(req.originalUrl.split('?')[0])));
+      const desc = `${p.short_description || p.variants[0].short_description || p.name} Handmade by women artisans of Dream School Foundation. Enquire on WhatsApp.`;
+      const fb = db.get().prepare(`SELECT COUNT(*) n, AVG(rating) avg FROM feedback WHERE status='approved' AND product_slug=?`).get(p.slug);
+      const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: abs(p.photo || '/img/hero-slings.webp'),
+        brand: { '@type': 'Brand', name: 'Aarohi' }, category: p.category, url: abs(req.originalUrl.split('?')[0]),
+        offers: { '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: p.price_from, highPrice: p.price_to, offerCount: p.variants.length,
+          availability: p.variants.some((v) => v.stock_status === 'Available') ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+          seller: { '@type': 'Organization', name: 'Dream School Foundation' } },
+        ...(fb.n ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round(fb.avg * 10) / 10, reviewCount: fb.n } } : {}) };
+      res.type('html').send(page(`${p.name} — Aarohi`, desc, abs(p.photo || '/img/hero-slings.webp'), abs(req.originalUrl.split('?')[0]), ld));
+    });
+    // a missing file (old build's script, mistyped image) is a plain 404, never the web page
+    site.get(/\.[a-z0-9]{2,5}$/i, (req, res) => res.status(404).type('text').send('Not found'));
+    site.get('*', (req, res) => res.type('html').send(page('Aarohi — handmade by women in Bangalore',
+      'Bags, laptop sleeves, pouches and festive décor handmade by women artisans of Dream School Foundation, Bangalore. Enquire on WhatsApp or e-mail.',
+      abs('/img/hero-slings.webp'), abs(req.originalUrl.split('?')[0]),
+      { '@context': 'https://schema.org', '@type': 'NGO', name: 'Dream School Foundation', url: 'https://www.dsfindia.org/', email: config.contact.email,
+        address: { '@type': 'PostalAddress', streetAddress: 'A1/1, Dattaprasad Apts., 10th Main, Malleswaram', addressLocality: 'Bengaluru', postalCode: '560003', addressCountry: 'IN' } })));
+  } else {
+    site.get('/', (req, res) => res.type('text').send('Aarohi API is running. Build the website in client/ (npm run build).'));
+  }
+
+  app.use(config.basePath || '/', site);
+  // running on its own (e.g. on your computer): the domain root points to the site
+  if (config.basePath) app.get('/', (req, res) => res.redirect(302, config.basePath));
+
+  // errors: log details on the server, show a plain message to the visitor
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    const status = err.status || err.statusCode;
+    if (status && status >= 400 && status < 500 && !req.path.startsWith((config.basePath || '') + '/api/')) {
+      return res.status(status === 403 ? 404 : status).type('text').send('Not found');   // e.g. /uploads/ or ../ tricks
+    }
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE', message: 'That file is too large. Photos can be up to 10 MB.' });
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'BAD_JSON', message: 'Invalid request body.' });
+    console.error(err);
+    res.status(500).json({ error: 'SERVER_ERROR', message: 'Something went wrong. Please try again.' });
+  });
+  return app;
+}
+module.exports = { createApp };

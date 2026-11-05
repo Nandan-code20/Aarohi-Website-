@@ -1,0 +1,15 @@
+// Small text helpers shared by the seed script and the admin API.
+function slugify(s) {
+  return String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
+}
+// Indian 10-digit numbers become +91XXXXXXXXXX; other numbers must already be in +<country><number> form.
+function normaliseMobile(input) {
+  const raw = String(input || '').replace(/[\s()-]/g, '');
+  if (/^[6-9]\d{9}$/.test(raw)) return '+91' + raw;
+  if (/^0[6-9]\d{9}$/.test(raw)) return '+91' + raw.slice(1);
+  if (/^91[6-9]\d{9}$/.test(raw)) return '+' + raw;
+  if (/^\+[1-9]\d{7,14}$/.test(raw)) return raw;
+  return null;
+}
+const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+module.exports = { slugify, normaliseMobile, rupees };

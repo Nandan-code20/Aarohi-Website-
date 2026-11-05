@@ -1,0 +1,95 @@
+PASS  [Pages] Home loads with title, one h1 and 25 products — 25 tiles
+PASS  [Pages] All 25 product pages open with price, SKU and actions — 25/25
+PASS  [Pages] /login shows "Log in"
+PASS  [Pages] /register shows "Create an account"
+PASS  [Pages] /forgot-password shows "Reset your password"
+PASS  [Pages] /reset-password?token=nonsense shows "Choose a new password"
+PASS  [Pages] /this-does-not-exist shows "Page not found"
+PASS  [Pages] /product/no-such-thing shows "This piece is not available"
+PASS  [Pages] Bad e-mail link explains the problem
+PASS  [Pages] Guest at /account is sent to log in
+PASS  [Pages] Guest at /admin is sent to log in
+PASS  [Pages] Guest at /account/verify is sent to log in
+PASS  [Pages] Visitors can open the enquiry list; the old /wishlist address leads there
+PASS  [Pages] Deep link reload works (server returns the app for /product/tote-bag)
+PASS  [Home] Slideshow: moves on by itself, Pause stops it, arrows work — Sling Bag → Tote Bag
+PASS  [Home] Slideshow does not move for visitors who reduce motion
+PASS  [Home] Forgiving search: “laptop cover”, “notebook”, “diwali lamp”, and a typo “sleve” — laptop cover: 3, notebook: 3, lamp: 5, sleve: 3
+PASS  [Home] Budget filter narrows the collection — under ₹300: 9
+PASS  [Home] WhatsApp button on every customer page
+PASS  [Home] Category filter and search narrow the list; empty search offers a way back — "zari" → 5 products
+PASS  [Home] Tiles and slideshow show the short description, no prices (prices only on product pages)
+PASS  [Pages] /about opens and is linked from the footer
+PASS  [Pages] /how-ordering-works opens and is linked from the footer
+PASS  [Pages] /contact opens and is linked from the footer
+PASS  [Pages] /privacy opens and is linked from the footer
+PASS  [Pages] /terms opens and is linked from the footer
+PASS  [Pages] /corporate-orders opens and is linked from the footer
+PASS  [Home] Only answered questions are shown on How ordering works — 5 questions shown
+PASS  [Home] Phone menu opens, lists the pages, closes with Escape
+PASS  [Home] Link previews for WhatsApp: product title, description and photo in the page
+PASS  [Home] Enquiry example uses live prices
+PASS  [Catalogue] Catalogue 2026: 14 pages; download is the PDF file — Aarohi-Catalogue-2026.pdf, 9072 KB, Escape closes
+PASS  [Catalogue] Today's catalogue builds from live data and downloads — 13 pages
+PASS  [Product] Picker: impossible combination switches the other option and explains why
+PASS  [Product] Picker works by keyboard (Tab + Enter) — next focus: Hand painted
+PASS  [Product] Every variant of every product is reachable through the picker — all multi-variant products
+PASS  [Product] Quantity cannot go below 1 or above 999
+PASS  [Product] "Ask about this on WhatsApp" needs no account and names the piece and price
+PASS  [Product] No online payment note and Available / Made to order labels
+PASS  [Product] Visitor without account: Add to enquiry keeps the piece; sending asks to sign up; pieces move into the new account — 2 pieces carried into the new account
+PASS  [Product] "You may also like" and "Recently viewed"
+PASS  [Accounts] Registration shows field errors next to the fields — Enter your full name; Enter a valid e-mail address; Password must be at least 8 characters; Please agree to the privacy policy to create an account
+PASS  [Accounts] Register → e-mail link → SMS code → confirmed
+PASS  [Security] HTML typed into a name is shown as text, not run
+PASS  [Accounts] Same e-mail cannot register twice
+PASS  [Accounts] Wrong password gives a plain error; 5 wrong attempts lock the account
+PASS  [Accounts] Forgot password → link → new password works, old one does not
+PASS  [Accounts] Wrong SMS code is refused
+PASS  [Wishlist] Catalogue is locked under 6 pieces and says how many more
+PASS  [Wishlist] Laptop size must be chosen before saving
+PASS  [Wishlist] Line totals and estimated total add up; quantity edit and remove work — ₹2,195 → ₹2,265 → ₹2,160
+PASS  [Enquiry] WhatsApp enquiry opens wa.me with the full message and is saved — message checked line by line
+PASS  [Enquiry] E-mail enquiry builds a mailto link with subject and body
+PASS  [Enquiry] Gift message goes into the enquiry; list can become a bulk request
+PASS  [Enquiry] Enquiries appear under Account with their status
+PASS  [Catalogue] Personal catalogue unlocks at 6 pieces and downloads — Aarohi-Catalogue-Asha.pdf
+PASS  [Corporate] Bulk request: errors next to fields, then sent without an account, admin sees it — AB-UQ62PH
+PASS  [Accounts] Delete my account removes the login
+PASS  [Feedback] Customer shares feedback; it is not public until approved
+PASS  [Admin] Customer account cannot open admin
+PASS  [Admin] Temporary admin password must be changed first
+PASS  [Admin] New SKU code + new product + variant (auto ID/SKU) → publish → on the home page — AAR-055 · AAR-BKM-PT-055 live
+PASS  [Admin] Price change shows on the product page and in the change log
+PASS  [Admin] Photo upload, description edit show on the site
+PASS  [Admin] Archive hides an item; customer wishlist marks it unavailable; restore brings it back
+PASS  [Admin] Delete needs a second click, record is kept (Show deleted)
+PASS  [Admin] Bulk requests tab shows the corporate request
+PASS  [Feedback] Admin approves feedback; it appears on the home page and the product page
+PASS  [Admin] Slideshow position set in admin changes the front page
+PASS  [Admin] Spreadsheet: download products, change a price, preview, apply
+PASS  [Admin] Team: owner adds an editor; the editor cannot see Customers or Team
+PASS  [Admin] Occasion tags appear as a filter on the home page
+PASS  [Admin] Enquiry status can be changed; customer sees it
+PASS  [Admin] Low stock, customers and change log tabs load
+PASS  [Accessibility] axe WCAG A/AA on / — no violations
+PASS  [Accessibility] axe WCAG A/AA on /product/tote-bag — no violations
+PASS  [Accessibility] axe WCAG A/AA on /login — no violations
+PASS  [Accessibility] axe WCAG A/AA on /register — no violations
+PASS  [Accessibility] Skip link is the first Tab stop and moves focus to the content
+PASS  [Accessibility] Every image has alt text
+PASS  [Accessibility] Reduced motion: content appears without movement
+PASS  [Responsive] 1440px: no sideways scroll, nav visible, tap targets ≥ 44px
+PASS  [Responsive] 1024px: no sideways scroll, nav visible, tap targets ≥ 44px
+PASS  [Responsive] 768px: no sideways scroll, nav visible, tap targets ≥ 44px
+PASS  [Responsive] 390px: no sideways scroll, nav visible, tap targets ≥ 44px
+PASS  [Responsive] 320px: no sideways scroll, nav visible, tap targets ≥ 44px
+PASS  [Security] Security headers present; no X-Powered-By
+PASS  [Security] POST without CSRF token is refused; admin API refuses guests
+PASS  [Security] Public API never exposes stock numbers or password hashes
+PASS  [Search engines] Sitemap lists pages and products; product pages carry Google product data — 31 addresses in the sitemap
+PASS  [Security] Uploads folder does not list files; path tricks rejected — /uploads/ → 404 (no listing), traversal → 404
+PASS  [Performance] Home: load time, transferred size, layout shift — load 0.12s (local), LCP 0.52s, CLS 0.001, ~1993 KB
+PASS  [Console] No JavaScript errors on any page
+
+93/93 passed

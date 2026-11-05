@@ -1,0 +1,16 @@
+/* Preview chrome only — not part of the website. Safe-area padding for phones (published page rules). */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+.demo-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px var(--margin); background: #333; color: #fff; font-size: 0.875rem; }
+.demo-banner code { font-family: inherit; background: rgba(255,255,255,.14); padding: 1px 6px; }
+.demo-banner button { margin-left: auto; min-height: 36px; padding: 4px 14px; border: 0; background: #f9f6f0; color: #333; font-weight: 600; cursor: pointer; }
+.demo-inbox { position: fixed; right: 12px; top: 56px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow: auto; z-index: 70;
+  background: #fff; color: #333; padding: 16px; display: grid; gap: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.25); }
+.demo-inbox-head { display: flex; justify-content: space-between; align-items: center; }
+.demo-inbox-head button, .demo-msg button { min-height: 36px; padding: 4px 12px; border: 0; background: #1e3a8a; color: #fff; font-weight: 600; cursor: pointer; justify-self: start; }
+.demo-inbox-head button { background: #f0eadf; color: #333; }
+.demo-note { font-size: 0.875rem; color: #5c5650; }
+.demo-msg { background: #f0eadf; padding: 12px; display: grid; gap: 6px; }
+.demo-kind { font-size: 0.8125rem; color: #5c5650; }
+.demo-code { font-size: 1.75rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.demo-msg pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 0.8125rem; }

@@ -1,0 +1,406 @@
+// PREVIEW ONLY. Replaces src/api.js in the demo build (vite.demo.config.js) so the real website runs
+// without a server: same routes, same answers, same rules, data kept in memory (resets on reload).
+// E-mails and SMS codes go to the on-screen demo inbox instead of being sent.
+import seed from './demo-data.json';
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    super((body && body.message) || 'Something went wrong. Please try again.');
+    this.status = status; this.code = body && body.error; this.body = body;
+  }
+}
+export const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+
+// ---------- demo inbox (shown by DemoBar) ----------
+const listeners = new Set();
+export const inbox = [];
+export function onInbox(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function deliver(msg) { inbox.unshift({ id: Date.now() + Math.random(), ...msg }); listeners.forEach((f) => f([...inbox])); }
+
+// ---------- state ----------
+const LOW = 3;
+const ENQ_STATUSES = ['New', 'Contacted', 'Confirmed', 'Completed', 'Cancelled'];
+const now = () => new Date().toISOString();
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const S = {
+  products: clone(seed.products),
+  codes: clone(seed.codes),
+  counter: Number(seed.next.slice(4)) - 1,
+  users: [{ id: 1, role: 'admin', full_name: 'Aarohi Admin', email: 'admin123@gmail.com', mobile: null, password: 'admin@123',
+    email_verified: true, mobile_verified: false, must_change_password: true, created_at: now() }],
+  me: null, tokens: {}, otp: null, wishlist: [], enquiries: [], log: [], nextId: 2, wlId: 1,
+  // two clearly labelled examples so the feedback section can be seen in the preview (the real site starts empty)
+  feedback: [
+    { id: 1, user: null, display_name: 'Example review (preview only)', city: 'Bengaluru', rating: 5, text: 'This is an example of how customer feedback looks once the Aarohi team approves it.', product_slug: 'tote-bag', source: 'website', status: 'approved', created_at: new Date().toISOString() },
+    { id: 2, user: null, display_name: 'Example review (preview only)', city: 'Mysuru', rating: 4, text: 'Feedback received on WhatsApp can be added by the team, with the customer’s permission.', product_slug: 'diaries', source: 'whatsapp', status: 'approved', created_at: new Date().toISOString() },
+  ], fbId: 3,
+};
+
+const err = (status, error, message, fields) => { throw new ApiError(status, { error, message, fields }); };
+const me = () => S.users.find((u) => u.id === S.me) || null;
+const pubUser = (u) => u && ({ id: u.id, role: u.role, full_name: u.full_name, email: u.email, mobile: u.mobile, date_of_birth: u.date_of_birth || null,
+  email_verified: !!u.email_verified, mobile_verified: !!u.mobile_verified, must_change_password: !!u.must_change_password, staff_role: u.role === 'admin' ? (u.staff_role || 'owner') : null });
+const stock = (q) => (q > 0 ? 'Available' : 'Made to order');
+const allVariants = () => S.products.flatMap((p) => p.variants.map((v) => ({ v, p })));
+const findV = (code) => allVariants().find(({ v }) => v.product_code === String(code).toUpperCase()) || null;
+const log = (entity, ref, action, changes) => S.log.unshift({ id: S.log.length + 1, at: now(), user_email: me() ? me().email : 'system', entity, entity_ref: ref, action, changes: changes || null });
+const tok = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+
+function pubVariant(v) {
+  const { id, quantity, search_tags, status, sort_order, created_at, updated_at, updated_by, deleted_at, low_stock, ...rest } = v;
+  return { ...rest, stock_status: stock(quantity) };
+}
+function adminVariant(v) { return { ...v, stock_status: stock(v.quantity), low_stock: v.quantity <= LOW }; }
+function listPublic() {
+  return S.products.filter((p) => p.status === 'published').map((p) => {
+    const variants = p.variants.filter((v) => v.status === 'published').map(pubVariant);
+    if (!variants.length) return null;
+    const prices = variants.map((v) => v.price);
+    const { id, sku_prefix, status, sort_order, created_at, updated_at, updated_by, deleted_at, ...base } = p;
+    return { ...base, price_from: Math.min(...prices), price_to: Math.max(...prices), variants };
+  }).filter(Boolean);
+}
+const isLive = (x) => x && x.v.status === 'published' && x.p.status === 'published';
+
+// ---------- validation mirrors the server ----------
+const emailOk = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e || '');
+function passwordProblem(pw) {
+  if (!pw || pw.length < 8) return 'Password must be at least 8 characters';
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return 'Password must contain a letter and a number';
+  return null;
+}
+function normaliseMobile(input) {
+  const raw = String(input || '').replace(/[\s()-]/g, '');
+  if (/^[6-9]\d{9}$/.test(raw)) return '+91' + raw;
+  if (/^0[6-9]\d{9}$/.test(raw)) return '+91' + raw.slice(1);
+  if (/^91[6-9]\d{9}$/.test(raw)) return '+' + raw;
+  if (/^\+[1-9]\d{7,14}$/.test(raw)) return raw;
+  return null;
+}
+const need = (cond) => { if (!me()) err(401, 'LOGIN_REQUIRED', 'Please log in or register first.'); if (cond === 'admin') {
+  if (me().role !== 'admin') err(403, 'FORBIDDEN', 'Admins only.');
+  if (me().must_change_password) err(403, 'PASSWORD_CHANGE_REQUIRED', 'Please change the temporary password first.'); } };
+
+// ---------- wishlist / enquiry helpers (same wording as the server) ----------
+function choicesNote(p, choices = {}) {
+  const parts = [];
+  for (const c of p.extra_choices || []) {
+    const val = choices[c.name];
+    if (!val || !c.values.includes(val)) err(400, 'CHOICE_REQUIRED', `Choose a ${c.name} (${c.values.join(' or ')}).`);
+    parts.push(`${c.name[0].toUpperCase()}${c.name.slice(1)} ${val}`);
+  }
+  return parts.join(', ');
+}
+function describe(v, p, note) {
+  const opts = Object.values(v.options || {});
+  const bits = opts.length ? opts : (v.details && v.details.toLowerCase() !== p.name.toLowerCase() ? [v.details] : []);
+  if (note) bits.push(note);
+  return bits.length ? `${p.name} – ${bits.join(' · ')}` : p.name;
+}
+function wishlistOut() {
+  return S.wishlist.filter((w) => w.user === S.me).map((w) => {
+    const x = findV(w.code); const live = isLive(x);
+    return { id: w.id, quantity: w.quantity, note: w.note || null, available: live, product: { slug: x.p.slug, name: x.p.name, photo: x.p.photo },
+      description: describe(x.v, x.p, w.note), variant: pubVariant(x.v), line_total: live ? x.v.price * w.quantity : 0 };
+  });
+}
+
+function slugify(s) { return String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+function transition(cur, a) {
+  const map = { publish: ['draft', 'archived'], unpublish: ['published'], archive: ['draft', 'published'], restore: ['archived'], delete: ['draft', 'published', 'archived'] };
+  const to = { publish: 'published', unpublish: 'draft', archive: 'archived', restore: 'draft', delete: 'deleted' }[a];
+  if (!map[a] || !map[a].includes(cur)) err(409, 'BAD_STATUS', `Cannot ${a} an item that is ${cur}`);
+  return to;
+}
+const codeExists = (kind, code) => S.codes.some((c) => c.kind === kind && c.code === code);
+
+// ---------- routes ----------
+async function route(method, path, body = {}) {
+  const [p, qs] = path.split('?');
+  const q = Object.fromEntries(new URLSearchParams(qs || ''));
+  const M = (re) => p.match(re);
+  let m;
+
+  if (method === 'GET' && p === '/auth/me') return { user: pubUser(me()) };
+  if (method === 'GET' && p === '/products') return { products: listPublic() };
+  if (method === 'GET' && (m = M(/^\/products\/([\w-]+)$/))) {
+    const prod = listPublic().find((x) => x.slug === m[1]);
+    if (!prod) err(404, 'NOT_FOUND', 'Product not found.');
+    return { product: prod };
+  }
+
+  // --- auth ---
+  if (method === 'POST' && p === '/auth/register') {
+    const fields = [];
+    if (!body.full_name || body.full_name.trim().length < 2) fields.push({ field: 'full_name', message: 'Enter your full name' });
+    if (!emailOk(body.email)) fields.push({ field: 'email', message: 'Enter a valid e-mail address' });
+    const mobile = normaliseMobile(body.mobile);
+    if (!mobile) fields.push({ field: 'mobile', message: 'Enter a valid mobile number (10 digits, or +country code).' });
+    const pw = passwordProblem(body.password); if (pw) fields.push({ field: 'password', message: pw });
+    if (body.consent !== true) fields.push({ field: 'consent', message: 'Please agree to the privacy policy to create an account' });
+    if (fields.length) err(400, 'VALIDATION', fields[0].message, fields);
+    const email = body.email.trim().toLowerCase();
+    if (S.users.some((u) => u.email === email)) err(409, 'EMAIL_TAKEN', 'An account with this e-mail already exists. Try logging in.');
+    if (S.users.some((u) => u.mobile === mobile)) err(409, 'MOBILE_TAKEN', 'This mobile number is already registered.');
+    const u = { id: S.nextId++, role: 'customer', full_name: body.full_name.trim(), email, mobile, date_of_birth: body.date_of_birth || null, password: body.password, created_at: now() };
+    S.users.push(u); S.me = u.id;
+    const t = tok(); S.tokens[t] = { id: u.id, purpose: 'verify' };
+    deliver({ kind: 'email', to: email, subject: 'Confirm your e-mail for Aarohi', link: `/verify-email?token=${t}`, linkLabel: 'Open the confirmation link' });
+    return { user: pubUser(u) };
+  }
+  if (method === 'POST' && p === '/auth/login') {
+    const u = S.users.find((x) => x.email === String(body.email || '').trim().toLowerCase());
+    if (!u || u.password !== body.password || u.disabled) err(401, 'BAD_LOGIN', 'E-mail or password is incorrect.');
+    S.me = u.id; return { user: pubUser(u) };
+  }
+  if (method === 'POST' && p === '/auth/logout') { S.me = null; return { ok: true }; }
+  if (method === 'POST' && p === '/auth/verify-email') {
+    const t = S.tokens[body.token]; if (!t || t.purpose !== 'verify' || t.used) err(400, 'BAD_TOKEN', 'This link is invalid or has expired. Request a new one.');
+    t.used = true; S.users.find((u) => u.id === t.id).email_verified = true; return { ok: true };
+  }
+  if (method === 'POST' && p === '/auth/resend-verification') {
+    need(); const u = me(); const t = tok(); S.tokens[t] = { id: u.id, purpose: 'verify' };
+    deliver({ kind: 'email', to: u.email, subject: 'Confirm your e-mail for Aarohi', link: `/verify-email?token=${t}`, linkLabel: 'Open the confirmation link' });
+    return { ok: true };
+  }
+  if (method === 'POST' && p === '/auth/forgot-password') {
+    const u = S.users.find((x) => x.email === String(body.email || '').trim().toLowerCase());
+    if (u) { const t = tok(); S.tokens[t] = { id: u.id, purpose: 'reset' }; deliver({ kind: 'email', to: u.email, subject: 'Reset your Aarohi password', link: `/reset-password?token=${t}`, linkLabel: 'Open the reset link' }); }
+    return { ok: true, message: 'If that e-mail is registered, a reset link has been sent.' };
+  }
+  if (method === 'POST' && p === '/auth/reset-password') {
+    const pw = passwordProblem(body.password); if (pw) err(400, 'VALIDATION', pw, [{ field: 'password', message: pw }]);
+    const t = S.tokens[body.token]; if (!t || t.purpose !== 'reset' || t.used) err(400, 'BAD_TOKEN', 'This link is invalid or has expired. Request a new one.');
+    t.used = true; const u = S.users.find((x) => x.id === t.id); u.password = body.password; u.must_change_password = false; S.me = null; return { ok: true };
+  }
+  if (method === 'POST' && p === '/auth/change-password') {
+    need(); const u = me();
+    if (body.current_password !== u.password) err(400, 'BAD_PASSWORD', 'Current password is incorrect.');
+    const pw = passwordProblem(body.new_password); if (pw) err(400, 'VALIDATION', pw, [{ field: 'new_password', message: pw }]);
+    if (body.new_password === body.current_password) err(400, 'SAME_PASSWORD', 'Choose a different password.');
+    u.password = body.new_password; u.must_change_password = false; return { ok: true, user: pubUser(u) };
+  }
+  if (method === 'POST' && p === '/auth/mobile/send-otp') {
+    need(); const u = me(); const code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+    S.otp = { id: u.id, code, tries: 0 };
+    deliver({ kind: 'sms', to: u.mobile, subject: `${code} is your Aarohi verification code`, code });
+    return { ok: true, expires_in_minutes: 10 };
+  }
+  if (method === 'POST' && p === '/auth/mobile/verify') {
+    need(); const o = S.otp;
+    if (!o || o.id !== S.me) err(400, 'OTP_EXPIRED', 'The code has expired. Send a new one.');
+    if (o.tries >= 5) err(429, 'OTP_LOCKED', 'Too many wrong codes. Send a new one.');
+    if (String(body.code) !== o.code) { o.tries++; err(400, 'OTP_WRONG', 'That code is not correct.'); }
+    S.otp = null; me().mobile_verified = true; return { ok: true, user: pubUser(me()) };
+  }
+
+  // --- wishlist & enquiries ---
+  if (p === '/wishlist' && method === 'GET') { need(); return { items: wishlistOut() }; }
+  if (p === '/wishlist' && method === 'POST') {
+    need(); const x = findV(body.product_code); if (!isLive(x)) err(404, 'NOT_FOUND', 'This item is no longer available.');
+    const note = choicesNote(x.p, body.choices);
+    const qty = Math.max(1, Math.min(999, Number(body.quantity) || 1));
+    const w = S.wishlist.find((i) => i.user === S.me && i.code === x.v.product_code && i.note === note);
+    if (w) w.quantity = Math.min(999, w.quantity + qty); else S.wishlist.push({ id: S.wlId++, user: S.me, code: x.v.product_code, quantity: qty, note });
+    return { items: wishlistOut() };
+  }
+  if ((m = M(/^\/wishlist\/(\d+)$/))) {
+    need(); const i = S.wishlist.findIndex((w) => w.id === Number(m[1]) && w.user === S.me);
+    if (method === 'DELETE') { if (i >= 0) S.wishlist.splice(i, 1); return { items: wishlistOut() }; }
+    if (i < 0) err(404, 'NOT_FOUND', 'Item not found.');
+    S.wishlist[i].quantity = Math.max(1, Math.min(999, Number(body.quantity) || 1)); return { items: wishlistOut() };
+  }
+  if (p === '/enquiries' && method === 'POST') {
+    need(); const u = me();
+    if (!u.mobile_verified) err(403, 'VERIFY_REQUIRED', 'Please confirm your mobile number before sending an enquiry.');
+    let lines = [];
+    if (body.source === 'wishlist') lines = S.wishlist.filter((w) => w.user === S.me).map((w) => ({ x: findV(w.code), quantity: w.quantity, note: w.note })).filter((l) => isLive(l.x));
+    else for (const it of body.items || []) { const x = findV(it.product_code); if (!isLive(x)) err(404, 'NOT_FOUND', `${it.product_code} is no longer available.`); lines.push({ x, quantity: it.quantity, note: choicesNote(x.p, it.choices) }); }
+    if (!lines.length) err(400, 'EMPTY', 'Add at least one available item first.');
+    const priced = lines.map(({ x, quantity, note }) => ({ product_code: x.v.product_code, sku: x.v.sku, description: describe(x.v, x.p, note), quantity, unit_price: x.v.price, line_total: x.v.price * quantity }));
+    const total = priced.reduce((s, l) => s + l.line_total, 0);
+    const ref = 'AR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+    const out = ['Hello Aarohi, I would like to enquire about:', ''];
+    priced.forEach((l, i) => { out.push(`${i + 1}. ${l.description} (${l.sku})`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
+    out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${u.full_name}`, `Email: ${u.email}`, `Mobile: ${u.mobile}`, `Reference: ${ref}`);
+    if (body.message) out.push('', `Note: ${body.message}`);
+    const text = out.join('\n');
+    S.enquiries.unshift({ reference: ref, user: u.id, channel: body.channel, status: 'New', customer_name: u.full_name, customer_email: u.email, customer_mobile: u.mobile, estimated_total: total, created_at: now(), lines: priced });
+    log('enquiry', ref, 'create', { total: [null, total] });
+    deliver({ kind: 'enquiry', to: body.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail', subject: `Enquiry ${ref} — this is the message that would be sent`, text });
+    // Preview: no recipient is filled in, so nothing reaches the real Aarohi number or inbox by accident.
+    return { reference: ref, estimated_total: total, lines: priced, text,
+      whatsapp_url: `https://wa.me/?text=${encodeURIComponent(text)}`,
+      email_url: `mailto:?subject=${encodeURIComponent(`Aarohi enquiry ${ref}`)}&body=${encodeURIComponent(text)}` };
+  }
+  if (p === '/enquiries' && method === 'GET') {
+    need(); return { enquiries: S.enquiries.filter((e) => e.user === S.me) };
+  }
+
+  if (p === '/bulk-enquiries' && method === 'POST') {
+    const fields = [];
+    if (!body.contact_name || body.contact_name.trim().length < 2) fields.push({ field: 'contact_name', message: 'Enter your name' });
+    if (!emailOk(body.email)) fields.push({ field: 'email', message: 'Enter a valid e-mail address' });
+    const mobile = normaliseMobile(body.mobile); if (!mobile) fields.push({ field: 'mobile', message: 'Enter a valid mobile number (10 digits, or +country code).' });
+    if (!body.products || body.products.trim().length < 2) fields.push({ field: 'products', message: 'Tell us which pieces you are interested in' });
+    if (!(Number(body.quantity) >= 1)) fields.push({ field: 'quantity', message: 'Enter how many pieces' });
+    if (body.consent !== true) fields.push({ field: 'consent', message: 'Please agree to the privacy policy so we can reply' });
+    if (fields.length) err(400, 'VALIDATION', fields[0].message, fields);
+    const reference = 'AB-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+    S.bulk = S.bulk || [];
+    S.bulk.unshift({ reference, organisation: body.organisation || null, contact_name: body.contact_name, email: body.email, mobile, products: body.products, quantity: Number(body.quantity),
+      budget: body.budget || null, needed_by: body.needed_by || null, customisation: body.customisation || null, message: body.message || null, status: 'New', created_at: now() });
+    deliver({ kind: 'email', to: body.email, subject: `We received your Aarohi bulk request ${reference}`, text: `${body.products}\nQuantity: ${body.quantity}` });
+    return { reference, whatsapp_url: `https://wa.me/?text=${encodeURIComponent(`Hello Aarohi, I sent a bulk request (${reference}).`)}` };
+  }
+  if (p === '/auth/delete-account' && method === 'POST') {
+    need(); const u = me();
+    if (body.password !== u.password) err(400, 'BAD_PASSWORD', 'Password is incorrect.');
+    S.wishlist = S.wishlist.filter((w) => w.user !== u.id);
+    S.feedback = S.feedback.filter((f) => f.user !== u.id);
+    S.enquiries.forEach((e) => { if (e.user === u.id) { e.customer_name = 'Deleted customer'; e.customer_email = 'deleted'; e.customer_mobile = null; } });
+    Object.assign(u, { full_name: 'Deleted customer', email: `deleted-${u.id}@invalid`, mobile: null, password: null, email_verified: false, mobile_verified: false });
+    S.me = null; return { ok: true };
+  }
+
+  // --- feedback ---
+  const fbName = (slug) => (slug ? (S.products.find((x) => x.slug === slug) || {}).name || null : null);
+  const fbPub = (f) => ({ id: f.id, display_name: f.display_name, city: f.city, rating: f.rating, text: f.text, product_slug: f.product_slug, product_name: fbName(f.product_slug), month: f.created_at.slice(0, 7), source: f.source });
+  if (p === '/feedback' && method === 'GET') {
+    const list = S.feedback.filter((f) => f.status === 'approved' && (!q.product || f.product_slug === q.product)).sort((a, b) => b.id - a.id);
+    return { feedback: list.map(fbPub), count: list.length, average: list.length ? Math.round(list.reduce((t, f) => t + f.rating, 0) / list.length * 10) / 10 : null };
+  }
+  if (p === '/feedback' && method === 'POST') {
+    need();
+    const fields = [];
+    if (!(body.rating >= 1 && body.rating <= 5)) fields.push({ field: 'rating', message: 'Choose a rating' });
+    if (!body.text || body.text.trim().length < 10) fields.push({ field: 'text', message: 'Please write at least a few words (10 characters)' });
+    if (!body.display_name || body.display_name.trim().length < 2) fields.push({ field: 'display_name', message: 'Enter the name to show' });
+    if (body.consent_publish !== true) fields.push({ field: 'consent_publish', message: 'Please agree that we may show your feedback' });
+    if (fields.length) err(400, 'VALIDATION', fields[0].message, fields);
+    S.feedback.push({ id: S.fbId++, user: S.me, display_name: body.display_name.trim(), city: body.city || null, rating: body.rating, text: body.text.trim(), product_slug: body.product_slug || null, source: 'website', status: 'pending', created_at: now() });
+    deliver({ kind: 'email', to: 'the Aarohi team', subject: `New feedback to review (${body.rating}★) — approve it in Admin → Feedback`, text: body.text });
+    return { ok: true, status: 'pending' };
+  }
+
+  // --- admin ---
+  if (p.startsWith('/admin/')) need('admin');
+  if (p === '/admin/staff' && method === 'GET') return { staff: S.users.filter((u) => u.role === 'admin').map((u) => ({ id: u.id, full_name: u.full_name, email: u.email, role: u.staff_role || 'owner', disabled: !!u.disabled, must_change_password: !!u.must_change_password })) };
+  if (p === '/admin/staff' && method === 'POST') {
+    if (!body.full_name || !emailOk(body.email)) err(400, 'VALIDATION', 'Enter a name and a valid e-mail address');
+    if (S.users.some((u) => u.email === body.email.toLowerCase())) err(409, 'EXISTS', 'Someone with this e-mail already has an account.');
+    const temp = Math.random().toString(36).slice(2, 10);
+    S.users.push({ id: S.nextId++, role: 'admin', staff_role: body.role, full_name: body.full_name, email: body.email.toLowerCase(), password: temp, must_change_password: true, email_verified: true, created_at: now() });
+    deliver({ kind: 'email', to: body.email, subject: 'Your Aarohi admin account', text: `E-mail: ${body.email}\nTemporary password: ${temp}` });
+    return { ok: true };
+  }
+  if ((m = M(/^\/admin\/staff\/(\d+)$/)) && method === 'PATCH') {
+    const u = S.users.find((x) => x.id === Number(m[1]) && x.role === 'admin'); if (!u) err(404, 'NOT_FOUND', 'Team member not found.');
+    if (u.id === S.me) err(400, 'SELF', 'You cannot change your own role or switch yourself off.');
+    if (body.role) u.staff_role = body.role; if (body.disabled !== undefined) u.disabled = body.disabled; return { ok: true };
+  }
+  if (p === '/admin/import/products') err(400, 'PREVIEW', 'Spreadsheet uploads work on the real website, not in this preview.');
+  if (p === '/admin/feedback' && method === 'GET') return { feedback: [...S.feedback].sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || b.id - a.id)
+    .map((f) => ({ ...fbPub(f), status: f.status, created_at: f.created_at, user_email: f.user ? (S.users.find((u) => u.id === f.user) || {}).email : null })) };
+  if ((m = M(/^\/admin\/feedback\/(\d+)$/)) && method === 'PATCH') {
+    const f = S.feedback.find((x) => x.id === Number(m[1])); if (!f) err(404, 'NOT_FOUND', 'Feedback not found.');
+    f.status = body.status; log('feedback', f.id, 'status'); return { ok: true, status: f.status };
+  }
+  if (p === '/admin/feedback' && method === 'POST') {
+    if (body.permission !== true) err(400, 'VALIDATION', 'Confirm the customer agreed that it may be shown');
+    if (!body.text || body.text.length < 10 || !body.display_name) err(400, 'VALIDATION', 'Enter the name and the feedback text');
+    S.feedback.push({ id: S.fbId++, user: null, display_name: body.display_name, city: body.city || null, rating: Number(body.rating), text: body.text, product_slug: body.product_slug || null, source: body.source, status: 'approved', created_at: now() });
+    return { ok: true };
+  }
+  if (method === 'GET' && p === '/admin/products') {
+    return { products: S.products.filter((x) => q.include_deleted === '1' || x.status !== 'deleted').map((x) => ({ ...x, variants: x.variants.filter((v) => q.include_deleted === '1' || v.status !== 'deleted').map(adminVariant) })),
+      next_product_code: 'AAR-' + String(S.counter + 1).padStart(3, '0') };
+  }
+  if (method === 'GET' && p === '/admin/next-ids') {
+    const next = 'AAR-' + String(S.counter + 1).padStart(3, '0');
+    const prod = S.products.find((x) => x.slug === q.product);
+    const mods = (q.modifiers || '').split(',').filter(Boolean);
+    return { next_product_code: next, sku_preview: prod && q.design ? ['AAR', prod.sku_prefix, ...mods, q.design, next.slice(4)].join('-') : null };
+  }
+  if (method === 'POST' && p === '/admin/products') {
+    const parts = String(body.sku_prefix || '').split('-').filter(Boolean);
+    if (!body.name || body.name.length < 2) err(400, 'VALIDATION', 'name: Enter a name');
+    if (!parts.length || !codeExists('type', parts[0])) err(400, 'SKU_CODE', `Unknown product type code "${parts[0] || ''}". Add it under SKU codes first.`);
+    let slug = slugify(body.name), n = 2; const base = slug; while (S.products.some((x) => x.slug === slug)) slug = `${base}-${n++}`;
+    const prod = { id: S.products.length + 100, slug, name: body.name, category: body.category, subcategory: body.subcategory || null, short_description: null, long_description: null,
+      option_axes: body.option_axes || [], extra_choices: [], photo: null, sku_prefix: body.sku_prefix, status: body.status || 'draft', sort_order: 999, created_at: now(), updated_at: now(), updated_by: me().email, deleted_at: null, variants: [] };
+    S.products.push(prod); log('product', slug, 'create', { name: [null, body.name] }); return { product: prod };
+  }
+  if ((m = M(/^\/admin\/(products|variants)\/([\w-]+)\/(publish|unpublish|archive|restore|delete)$/)) && method === 'POST') {
+    const target = m[1] === 'products' ? S.products.find((x) => x.slug === m[2]) : (findV(m[2]) || {}).v;
+    if (!target) err(404, 'NOT_FOUND', 'Not found.');
+    const to = transition(target.status, m[3]);
+    log(m[1] === 'products' ? 'product' : 'variant', m[2], m[3], { status: [target.status, to] });
+    target.status = to; target.deleted_at = to === 'deleted' ? now() : null; target.updated_by = me().email; return { ok: true, status: to };
+  }
+  if ((m = M(/^\/admin\/products\/([\w-]+)\/variants$/)) && method === 'POST') {
+    const prod = S.products.find((x) => x.slug === m[1]); if (!prod) err(404, 'NOT_FOUND', 'Product not found.');
+    if (!body.details) err(400, 'VALIDATION', 'details: Enter a variant name');
+    if (!codeExists('design', body.design_code)) err(400, 'SKU_CODE', `Unknown design code "${body.design_code}". Add it under SKU codes first.`);
+    if (!(Number.isInteger(body.price) && body.price >= 0)) err(400, 'VALIDATION', 'price: Price in whole rupees');
+    if (!(Number.isInteger(body.quantity) && body.quantity >= 0)) err(400, 'VALIDATION', 'quantity: Enter the stock');
+    const n = ++S.counter; const code = 'AAR-' + String(n).padStart(3, '0');
+    const sku = ['AAR', prod.sku_prefix, ...(body.modifier_codes || []), body.design_code, String(n).padStart(3, '0')].join('-');
+    const v = { id: 1000 + n, product_code: code, sku, name: prod.name, details: body.details, options: body.options || {}, price: body.price, quantity: body.quantity,
+      short_description: null, url_slug: slugify(`${prod.name} ${body.details}`), long_description: null, photo: null, search_tags: null, status: body.status || 'draft',
+      sort_order: n, created_at: now(), updated_at: now(), updated_by: me().email, deleted_at: null };
+    prod.variants.push(v); log('variant', code, 'create', { sku: [null, sku], price: [null, body.price] });
+    return { variant: adminVariant(v) };
+  }
+  if ((m = M(/^\/admin\/variants\/([\w-]+)$/)) && method === 'PATCH') {
+    const x = findV(m[1]); if (!x) err(404, 'NOT_FOUND', 'Variant not found.');
+    const changes = {};
+    for (const k of ['price', 'quantity', 'details', 'short_description', 'long_description']) if (k in body && body[k] !== x.v[k]) {
+      if ((k === 'price' || k === 'quantity') && !(Number.isInteger(body[k]) && body[k] >= 0)) err(400, 'VALIDATION', `${k}: Enter a whole number, 0 or more`);
+      changes[k] = [x.v[k], body[k]]; x.v[k] = body[k];
+    }
+    x.v.updated_by = me().email; x.v.updated_at = now(); log('variant', x.v.product_code, 'update', changes); return { variant: adminVariant(x.v) };
+  }
+  if ((m = M(/^\/admin\/products\/([\w-]+)$/)) && method === 'PATCH') {
+    const prod = S.products.find((x) => x.slug === m[1]); if (!prod) err(404, 'NOT_FOUND', 'Product not found.');
+    const changes = {};
+    for (const k of ['name', 'category', 'subcategory', 'short_description', 'long_description', 'featured', 'occasions']) if (k in body) { changes[k] = [prod[k], body[k]]; prod[k] = body[k]; }
+    log('product', prod.slug, 'update', changes); return { product: prod };
+  }
+  if ((m = M(/^\/admin\/(variants|products)\/([\w-]+)\/photo$/)) && method === 'POST') {
+    const target = m[1] === 'products' ? S.products.find((x) => x.slug === m[2]) : (findV(m[2]) || {}).v;
+    if (!target || target.status === 'deleted') err(404, 'NOT_FOUND', 'Not found.');
+    if (!body.remove && !/^data:image\/(jpeg|png|webp);base64,/.test(body.data || '')) err(400, 'PHOTO', 'Upload a JPEG, PNG or WebP photo.');
+    const photo = body.remove ? null : body.data; // the preview keeps the picture in memory as-is
+    log(m[1] === 'products' ? 'product' : 'variant', m[2], photo ? 'photo' : 'photo_removed');
+    target.photo = photo; return { ok: true, photo };
+  }
+  if (p === '/admin/bulk-enquiries' && method === 'GET') return { statuses: ['New', 'Contacted', 'Quoted', 'Confirmed', 'Completed', 'Cancelled'], requests: S.bulk || [] };
+  if ((m = M(/^\/admin\/bulk-enquiries\/([\w-]+)$/)) && method === 'PATCH') {
+    const r = (S.bulk || []).find((x) => x.reference === m[1]); if (!r) err(404, 'NOT_FOUND', 'Request not found.');
+    r.status = body.status; return { ok: true, status: body.status };
+  }
+  if (p === '/admin/sku-codes' && method === 'GET') return { codes: S.codes };
+  if (p === '/admin/sku-codes' && method === 'POST') {
+    const code = String(body.code || '').toUpperCase();
+    if (!/^[A-Z0-9]{1,6}$/.test(code)) err(400, 'VALIDATION', 'code: Codes are 1–6 capital letters/digits');
+    if (codeExists(body.kind, code)) err(409, 'EXISTS', 'That code already exists.');
+    S.codes.push({ kind: body.kind, code, label: body.label }); log('sku_code', `${body.kind}:${code}`, 'create'); return { ok: true };
+  }
+  if (p === '/admin/low-stock') return { threshold: LOW, variants: allVariants().filter(({ v }) => ['draft', 'published'].includes(v.status) && v.quantity <= LOW).map(({ v, p: pr }) => ({ ...adminVariant(v), product_name: pr.name })) };
+  if (p === '/admin/customers') return { customers: S.users.filter((u) => u.role === 'customer').map((u) => ({ id: u.id, full_name: u.full_name, email: u.email, mobile: u.mobile,
+    email_verified_at: u.email_verified ? u.created_at : null, mobile_verified_at: u.mobile_verified ? u.created_at : null, created_at: u.created_at })) };
+  if (p === '/admin/change-log') return { entries: S.log };
+  if (p === '/admin/enquiries' && method === 'GET') return { statuses: ENQ_STATUSES, enquiries: S.enquiries };
+  if ((m = M(/^\/admin\/enquiries\/([\w-]+)$/)) && method === 'PATCH') {
+    const e = S.enquiries.find((x) => x.reference === m[1]); if (!e) err(404, 'NOT_FOUND', 'Enquiry not found.');
+    if (!ENQ_STATUSES.includes(body.status)) err(400, 'VALIDATION', `Status must be one of: ${ENQ_STATUSES.join(', ')}`);
+    log('enquiry', e.reference, 'status', { status: [e.status, body.status] }); e.status = body.status; return { ok: true, status: body.status };
+  }
+  err(404, 'NOT_FOUND', 'Unknown API route.');
+}
+
+export async function api(path, { method = 'GET', body } = {}) {
+  await new Promise((r) => setTimeout(r, 120 + Math.random() * 120)); // feel of a real network
+  return clone(await route(method, path, body ? clone(body) : {}));
+}

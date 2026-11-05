@@ -1,0 +1,108 @@
+# Changelog — Aarohi redesign (website.zip look)
+
+## Phase 0 — Safety check (5 Nov 2026)
+- 0.1 Read both projects (read-only). No files changed.
+- 0.2 Baseline in a clean sandbox: client build OK;
+      server tests 35/35 pass; browser checks 93/93 pass
+      (fresh database). Home: LCP 0.42 s, CLS 0.001, ~2 MB
+      (local desktop).
+      Note: qa_suite.py expects the project at
+      /home/claude/aarohi-app (fixed path in one admin test).
+      Note: README says 26 server tests; there are 35.
+- 0.3 Started this changelog.
+
+## Phase 1 — Foundation
+- 1.1 Added design tokens from website.zip (no visible change yet).
+      New: client/src/tokens.css (website.zip's 52 tokens +
+      --dur-press 120ms). Edited: client/src/App.jsx (imports
+      tokens.css first, so current styles still win on the 6 shared
+      names). Check: build OK; server tests 35/35; browser checks
+      93/93; screenshots unchanged to the eye.
+- 1.2 Fonts: Fraunces (headings) + Work Sans (text), self-hosted via
+      @fontsource-variable (no Google servers). Anek Latin kept for
+      the catalogue PDFs. Edited: client/package.json,
+      client/package-lock.json, client/src/App.jsx, client/src/tokens.css.
+- 1.3 New client/src/ui.css (loaded last), the website.zip look:
+      - old colour names now point at the new tokens (blue -> maroon,
+        Georgia/Segoe -> Fraunces/Work Sans); old hero band recoloured
+      - base text, headings, focus ring, skip link
+      - buttons: pill shape, hover lift, press scale(0.97) 120 ms,
+        focus ring, spinner while busy, success tick; variants
+        primary / ghost / light / secondary / WhatsApp / e-mail / danger
+      - form fields, chips, toast, skeleton (sweep uses transform)
+      - ready for Phase 2: .band sections, eyebrow, product card,
+        category card, feature list, stat row, quote card, pillars,
+        gallery, testimonial card, info/contact cards, modal
+      - two old "transition: all" rules replaced; reduced motion = no movement
+- 1.4 New components: Button.jsx (blocks double clicks, spinner, tick),
+      Modal.jsx (Esc / backdrop / close, Tab stays inside, scroll lock,
+      focus returns; lightbox mode), Skeleton.jsx (card-shaped).
+      Not used on pages yet (Phases 2-3). Tested on a separate test page.
+- 1.5 Header (Layout.jsx + ui.css): cream bar that turns glassy with a
+      shadow on scroll (fade only), pill search, ghost account button,
+      enquiry-list pill with count (pulse kept), underline nav links,
+      animated hamburger + floating phone menu (Esc and focus kept).
+      Header stays on layer 50 so the catalogue viewer and enquiry
+      drawer stay on top.
+- 1.6 Footer (Layout.jsx): website.zip layout: dark, 4 columns, wordmark,
+      DSF badge, all old links kept, contact from site.js only (WhatsApp
+      +91 72047 83332, e-mail, Malleswaram address). Website.zip's
+      newsletter box NOT copied (it does nothing). Round WhatsApp button.
+      client/index.html: browser bar colour now cream.
+- Phase 1 check: build OK; server tests 35/35; browser checks 93/93
+  (incl. axe WCAG A/AA on 4 pages); Home LCP 0.56 s, CLS 0.006,
+  ~2.17 MB (local; +0.18 MB fonts).
+
+## Phase 2 — Home page
+- 2.1 Optimised website.zip's 20 photos into client/public/img/site/
+      (23 WebP: 20 photos + 3 small avatars for testimonials;
+      6.5 MB -> 1.1 MB; longest side max 1600 px; EXIF/GPS removed).
+      Alt texts listed in client/public/img/site/ALT-TEXTS.md.
+      website.zip's alt text for "add this for about aarohi.jpg" does not
+      match the photo (renamed zari-purse-embroidered.webp; flagged).
+      Not used on pages yet. Build OK; server tests 35/35.
+- 2.2-2.11 Home page rebuilt in website.zip order (approved "go for the whole phase"):
+      hero -> trust strip -> story -> featured -> shop by category ->
+      [full collection with filters, catalogue box, how an enquiry works:
+      kept, placed here so no feature is lost] -> craftsmanship ->
+      community (dark) -> gallery -> reviews -> contact -> footer.
+      - Hero: existing slideshow (admin picks) as the main picture, zari purse
+        floating, live "N handmade pieces" card.
+      - Live data: featured = admin's slideshow picks; categories with live
+        counts (a click filters the collection); gallery = product photos with
+        lightbox (Modal); story stats = live counts.
+      - Wording: new client/src/content/home.js. Unconfirmed website.zip claims
+        (9+ years, 53%, natural & upcycled materials, every rupee...) replaced
+        by confirmed wording; originals kept as "CONFIRM" comments.
+      - Old "The women who make Aarohi" section merged into Community.
+      - Reviews: website.zip testimonial cards; hidden while nothing is approved.
+        The 3 website.zip quotes are added as PENDING by
+        server/scripts/add-site-testimonials.js (seed + every start; never twice).
+      - Contact: website.zip form (opens e-mail app, same message format, now
+        checks required fields); info cards from site.js; map of the Malleswaram
+        address, click-to-load (nothing from Google before "Show map").
+        server/src/app.js: CSP frame-src allows https://www.google.com only.
+      - site.js: replyTime = 'within 24 hours' (also shows on corporate and
+        how-ordering pages).
+      - motion.js: website.zip ease (.16,1,.3,1) and 80 ms stagger, site-wide.
+      Files: client/src/pages/Home.jsx, client/src/pages/Feedback.jsx,
+      client/src/content/home.js (new), client/src/content/site.js,
+      client/src/ui.css, client/src/motion.js, server/src/app.js,
+      server/seed/testimonials.js (new), server/scripts/add-site-testimonials.js
+      (new), server/scripts/seed.js, server/package.json, start.sh, start.bat.
+- Phase 2 check: build OK; server tests 35/35; browser checks 93/93 (incl. axe
+  WCAG A/AA on the new home page); Home LCP 0.35 s, CLS 0.000, ~1.5 MB (local).
+  Manual checks: category jump, lightbox keyboard/Esc/focus, contact status,
+  map loads nothing before click, slideshow buttons clickable at 390/768/1440.
+- Still open: +91 98440 60478 shown as "Office" on /contact (Phase 4 decision);
+  privacy page should mention the optional Google map (Phase 4).
+
+## Phase 3 — Shop pages
+- 3.0 Listed every place a price appears (17 places; see chat). Admin,
+      spreadsheets, database and the team's "New enquiry" e-mail keep prices.
+- 3.1 Added the SHOW_PRICES switch (default false), no visible change yet.
+      server/src/config.js (showPrices), server/src/app.js (/api/config also
+      sends showPrices), server/.env.example (SHOW_PRICES=false, documented),
+      client/src/state.jsx (reads it once; false until loaded or if it fails).
+      Check: build OK; /api/config false by default, true with SHOW_PRICES=true;
+      server tests 35/35; browser checks 93/93.
