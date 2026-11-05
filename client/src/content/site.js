@@ -19,6 +19,7 @@ export const ORG = {
   replyTime: 'within 24 hours', // confirmed 5 Nov 2026. Enquiries can be sent any time (24 hours a day); the office is NOT open 24 hours
   dataContact: 'aarohi@dsfindia.org', // who handles requests and complaints about personal data
   grievanceOfficer: null,      // name of the person DSF appoints for privacy complaints (shown when filled in)
+  analyticsRetention: null,    // how long Google Analytics keeps statistics, as set in GA → Admin → Data retention ('2 months' is Google's default, or '14 months'). null shows '2 months'
   social: [],                  // e.g. [{ name: 'Instagram', url: 'https://instagram.com/…' }]
 };
 

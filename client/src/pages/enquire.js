@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { track } from '../lib/analytics.js';
 
 // Saves the enquiry, then opens WhatsApp (new tab) or the e-mail app with the prepared message.
 // The tab is opened before the request so pop-up blockers treat it as part of the click.
@@ -6,6 +7,9 @@ export async function sendEnquiry(channel, body) {
   const win = channel === 'whatsapp' ? window.open('', '_blank') : null;
   try {
     const r = await api('/enquiries', { method: 'POST', body: { channel, ...body } });
+    // analytics (only with consent): how it was sent, number of lines and the estimated value — nothing personal
+    track('enquiry_submit', { method: channel, items: r.lines ? r.lines.length : 0, value: r.estimated_total, currency: 'INR' });
+    if (channel === 'whatsapp') track('whatsapp_click', { link_location: 'enquiry' });
     if (channel === 'whatsapp') {
       if (win) { win.opener = null; win.location.href = r.whatsapp_url; } else window.location.href = r.whatsapp_url;
     } else {

@@ -50,6 +50,7 @@ NOTIFY_EMAIL=aarohi@dsfindia.org
 SMS_PROVIDER=…                                        # once a provider is added (section 7)
 CONTACT_WHATSAPP=917204783332
 CONTACT_EMAIL=aarohi@dsfindia.org
+GA_MEASUREMENT_ID=G-XXXXXXXXXX                        # optional, see section 9; empty = no analytics
 ```
 First time only, in a terminal on the server (in `aarohi-app/server`):
 ```
@@ -140,3 +141,22 @@ If neither is possible, the fallback is **aarohi.dsfindia.org** (one DNS record)
 
 Copy the `aarohi-data` folder (database, uploaded photos and the private custom-order pictures) every day. For a consistent copy while running:
 `sqlite3 aarohi.db ".backup aarohi-backup.db"`. Keep backups private: they contain customers' contact details.
+
+## 9. Visitor statistics (Google Analytics 4) — optional
+
+Nothing is sent to Google unless `GA_MEASUREMENT_ID` is set **and** the visitor presses “Accept” in the banner.
+
+1. analytics.google.com → Admin → **Create property** “Aarohi” (time zone India, currency Indian Rupee) →
+   **Data stream** → Web → `https://www.dsfindia.org/aarohi` (or `https://aarohi.dsfindia.org`).
+   Copy the **Measurement ID** (`G-…`). If DSF already has a GA4 property for dsfindia.org, a separate property for
+   Aarohi keeps the two apart; either works.
+2. In the data stream's **Enhanced measurement**, switch **off** “Page changes based on browser history events” and
+   “Form interactions” (the site sends its own page views and form events; leaving them on counts things twice).
+3. Admin → **Data collection**: leave **Google signals** off. Admin → **Data retention**: choose 2 or 14 months and write
+   the same in `client/src/content/site.js` (`ORG.analyticsRetention`), then rebuild the website.
+4. Admin → **Events** (after the first visits): mark `enquiry_submit`, `custom_order_submit` and
+   `corporate_form_submit` as **key events**. `whatsapp_click` has a `link_location` (floating_button, footer,
+   product_page, enquiry, page, corporate_thank_you, custom_order_thank_you); add it as a custom dimension to see it in reports.
+5. Put `GA_MEASUREMENT_ID=G-…` in `server/.env` and restart the app. The website build does not change.
+6. Check: open the site in a private window → the banner appears → Accept → GA → Reports → **Realtime** shows you.
+   The privacy policy now has the “Cookies and analytics” section; DSF should approve the wording.

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { setupAnalytics } from './lib/analytics.js';
 import { api } from './api.js';
 
 // ---- enquiry list for visitors without an account: kept in this browser, moved into the account at login ----
@@ -63,7 +64,10 @@ export function AppProvider({ children }) {
 
   // SHOW_PRICES (server setting): false until the server says otherwise, so prices never flash on screen
   const [showPrices, setShowPrices] = useState(false);
-  useEffect(() => { api('/config').then((c) => setShowPrices(c && c.showPrices === true)).catch(() => setShowPrices(false)); }, []);
+  useEffect(() => {
+    api('/config').then((c) => { setShowPrices(c && c.showPrices === true); setupAnalytics(c && c.analyticsId); })
+      .catch(() => { setShowPrices(false); setupAnalytics(null); });
+  }, []);
   useEffect(() => { refreshMe(); loadProducts(); }, [refreshMe, loadProducts]);
   useEffect(() => { if (user && user.role === 'customer') loadWishlist(); else setWishlist([]); }, [user, loadWishlist]);
 

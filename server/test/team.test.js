@@ -144,6 +144,14 @@ test('uploaded photos get smaller copies for phones', async () => {
   assert.equal((await sharp(small.body).metadata()).width, 480);
 });
 
+test('analytics off by default: no measurement ID, no Google hosts in the CSP', async () => {
+  const anon = await client(app).init();
+  assert.equal((await anon.get('/api/config')).body.analyticsId, null);
+  const csp = (await anon.get('/')).headers['content-security-policy'];
+  assert.doesNotMatch(csp, /google-analytics|googletagmanager/);
+  assert.match(csp, /script-src 'self'(;|$)/);
+});
+
 test('sitemap lists the pages and published products', async () => {
   const r = await request(app).get('/sitemap.xml');
   assert.equal(r.status, 200); assert.match(r.headers['content-type'], /xml/);

@@ -8,6 +8,7 @@ import { asset } from '../base.js';
 import { rupees } from '../api.js';
 import { matches } from '../lib/search.js';
 import { sendEnquiry } from '../pages/enquire.js';
+import { acceptAnalytics, declineAnalytics, openAnalyticsSettings, pageView, useAnalytics } from '../lib/analytics.js';
 
 function WishlistCount({ n }) {
   // Feedback when the count changes: a single spring pulse (not on first render).
@@ -258,10 +259,45 @@ export function Footer() {
       </div>
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} {ORG.legalName || ORG.name}</span>
-        <span className="footer-legal"><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link></span>
+        <span className="footer-legal"><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link><AnalyticsLink /></span>
         <span><a href={ORG.website}>www.dsfindia.org/aarohi</a></span>
       </div>
     </footer>
+  );
+}
+
+// Footer link to change the analytics choice (only when analytics is set up on the server).
+function AnalyticsLink() {
+  const { id } = useAnalytics();
+  if (!id) return null;
+  return <> · <button type="button" className="linkb" onClick={openAnalyticsSettings}>Analytics settings</button></>;
+}
+
+// Asks before Google Analytics is used. Not a modal: the page stays usable; nothing loads from Google until "Accept".
+function AnalyticsBanner() {
+  const { id, choice, open } = useAnalytics();
+  const { pathname } = useLocation();
+  const reduce = useReducedMotion();
+  const show = !!id && (open || !choice) && !pathname.startsWith('/admin');
+  const off = reduce ? {} : { transform: 'translateY(100%)' };
+  const on = reduce ? {} : { transform: 'translateY(0%)' };
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.section key="ga" className="consent-bar" aria-labelledby="consent-title"
+          initial={{ opacity: 0, ...off }} animate={{ opacity: 1, ...on, transition: { duration: 0.24, ease: EASE } }}
+          exit={{ opacity: 0, ...off, transition: { duration: 0.18, ease: EASE } }}>
+          <div>
+            <h2 id="consent-title">May we count your visit?</h2>
+            <p>With your permission we use Google Analytics to see which pages and pieces people look at, so we can improve the site. We never send your name, e-mail or phone number. {choice === 'granted' ? 'You have said yes; you can change that here.' : ''} <Link to="/privacy#cookies">Privacy policy</Link></p>
+          </div>
+          <div className="consent-actions">
+            <button type="button" className="btn" onClick={acceptAnalytics}>Accept</button>
+            <button type="button" className="btn ghost" onClick={declineAnalytics}>No, thanks</button>
+          </div>
+        </motion.section>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -292,6 +328,7 @@ export default function Layout() {
     if (hash) { const el = document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView(); return; } }
     window.scrollTo(0, 0);
   }, [pathname, hash]);
+  useEffect(() => { pageView(); }, [pathname]);   // counted only with consent (lib/analytics.js); page titles are set by then
   return (
     <>
       <Header />
@@ -304,6 +341,7 @@ export default function Layout() {
           <span>WhatsApp</span>
         </a>
       )}
+      <AnalyticsBanner />
       <Toast />
     </>
   );

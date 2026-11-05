@@ -48,6 +48,11 @@ const config = {
   },
   // SMS: SMS_PROVIDER=console prints OTPs to the server log. Add a real provider in src/lib/sms.js.
   sms: { provider: env('SMS_PROVIDER', 'console') },
+  // Google Analytics 4 measurement ID (G-XXXXXXXXXX). Empty = no analytics at all. When set, the website asks
+  // each visitor first and loads Google's script only after they accept (see client/src/lib/analytics.js).
+  analyticsId: (() => { const v = String(env('GA_MEASUREMENT_ID', '')).trim().toUpperCase();
+    if (v && !/^G-[A-Z0-9]{4,20}$/.test(v)) { console.warn(`[config] GA_MEASUREMENT_ID "${v}" is not a GA4 ID (G-XXXXXXXXXX); analytics stays off.`); return null; }
+    return v || null; })(),
   contact: { whatsapp: env('CONTACT_WHATSAPP', '917204783332'), email: env('CONTACT_EMAIL', 'aarohi@dsfindia.org') },
 };
 

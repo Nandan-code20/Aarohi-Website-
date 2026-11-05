@@ -7,6 +7,12 @@
 - Fabric and colour belong to variants (a tote's zari and canvas pieces differ). Values come from the team (Admin or
   Excel); the 5 Nov sheet had none. Filters hidden until used.
 - Instagram feed (task C): waiting for the owner.
+- Analytics (task D): Google Analytics 4 only after the visitor accepts (opt-in banner; no Google request before);
+  choice kept in the browser; withdrawal deletes the cookies. Admin pages not counted; Google signals and ad
+  personalisation off; cookies limited to /aarohi; page addresses sent without their ?query. The measurement ID is a
+  server setting (GA_MEASUREMENT_ID), so no rebuild is needed. Events: whatsapp_click, enquiry_submit,
+  custom_order_submit, corporate_form_submit. The privacy text changes only when analytics is on.
+  Waiting for the owner: the measurement ID, retention choice, DSF approval of the new privacy wording.
 
 ## Owner's answers — 29 Oct 2026
 | Q | Answer | Applied as |

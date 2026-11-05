@@ -162,3 +162,31 @@
   admin-only picture, status, export); client build OK; browser check at 320/390/1024/1440 px: no sideways scroll,
   validation and focus, 11.6 MB photo upload, thank-you screen, admin picture and status, reduced motion = no movement,
   no page errors.
+
+## Phase 2 (website features) — D. Google Analytics 4 with consent (5 Nov 2026)
+- Setting: GA_MEASUREMENT_ID in server/.env (checked: must look like G-XXXXXXXXXX, otherwise analytics stays off with a
+  warning). Sent to the website by /api/config, so changing it needs only a restart, not a rebuild. Empty = no banner,
+  no analytics code, privacy policy unchanged.
+- Consent banner (bottom of the page, not blocking): "May we count your visit?" Accept / No, thanks, link to the
+  privacy policy. Nothing is requested from Google before "Accept". The choice is kept in the browser.
+  "Analytics settings" in the footer and on the privacy page reopens it; withdrawing deletes the _ga cookies and
+  reloads the page so Google's script is gone. Banner slides in like the toast; reduced motion = fade only.
+- What is sent (client/src/lib/analytics.js): page views on every page change, address without the ?query part
+  (reset tokens, searches never leave the site); whatsapp_click (link_location), enquiry_submit (method, items,
+  value, INR), custom_order_submit (product type from the list, quantity, with_picture), corporate_form_submit
+  (quantity). No names, e-mails, phones or typed text. Admin pages are never counted. Google signals and ad
+  personalisation off; GA cookies limited to /aarohi (separate from WordPress).
+- Security header (CSP): Google's analytics addresses are allowed only when GA_MEASUREMENT_ID is set; no inline scripts.
+- Privacy policy: "Cookies and analytics" section, "Who can see it" and "Your consent" mention Google Analytics,
+  only when it is switched on. Retention text from ORG.analyticsRetention (default "2 months", Google's default).
+- docs/DEPLOYMENT.md section 9: setting up the GA4 property (enhanced measurement settings, retention, key events).
+- Files: server/src/config.js, server/src/app.js, server/.env.example, server/test/analytics.test.js (new),
+  server/test/team.test.js, server/package.json, client/src/lib/analytics.js (new), client/src/state.jsx,
+  client/src/components/Layout.jsx, client/src/pages/enquire.js, client/src/pages/Corporate.jsx,
+  client/src/pages/CustomOrders.jsx, client/src/pages/Product.jsx, client/src/pages/Info.jsx, client/src/content/site.js,
+  client/src/styles.css, tests-e2e/analytics_check.cjs (new), tests-e2e/README.md, README.md, docs/DEPLOYMENT.md,
+  docs/DECISIONS.md, CLAUDE.md.
+- Check: server tests 43/43 (2 new: analytics on / off, CSP); client build OK; tests-e2e/analytics_check.cjs 29/29
+  (no Google request before consent, decline, accept, page views without query, every event incl. a real WhatsApp
+  enquiry, no personal data in events, admin not counted, withdrawal deletes cookies, no CSP errors, reduced motion);
+  with GA_MEASUREMENT_ID empty: no banner, no footer link, privacy text unchanged.

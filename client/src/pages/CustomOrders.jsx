@@ -8,6 +8,7 @@ import { Field } from './Auth.jsx';
 import { asset } from '../base.js';
 import { useReveal } from '../motion.js';
 import { pictureForUpload } from '../lib/image.js';
+import { track } from '../lib/analytics.js';
 
 // Custom orders: how it works, ideas, and a form anyone can send (no account). Same form pattern as Corporate.jsx.
 export default function CustomOrders() {
@@ -45,6 +46,7 @@ export default function CustomOrders() {
     e.preventDefault(); setBusy(true); setError(''); setErrors({});
     try {
       setSent(await api('/custom-orders', { method: 'POST', body: { ...f, quantity: Number(f.quantity) || 0, image: image ? image.dataUrl : '' } }));
+      track('custom_order_submit', { product_type: f.product_type, quantity: Number(f.quantity) || 0, with_picture: image ? 'yes' : 'no' });   // only with consent
       window.scrollTo(0, 0);
     } catch (err) {
       const fe = {}; for (const x of (err.body && err.body.fields) || []) if (!fe[x.field]) fe[x.field] = x.message;
@@ -60,7 +62,7 @@ export default function CustomOrders() {
         <h1 style={{ fontSize: 'var(--size-section)' }}>Thank you, we have your idea</h1>
         <p className="lead">Your reference is <strong>{sent.reference}</strong>. We have e-mailed you a copy and will reply{ORG.replyTime ? ` ${ORG.replyTime}` : ''} with what the artisans can make, the price and the time it takes.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          {sent.whatsapp_url && <a className="btn" href={sent.whatsapp_url} target="_blank" rel="noopener">Also tell us on WhatsApp</a>}
+          {sent.whatsapp_url && <a className="btn" href={sent.whatsapp_url} target="_blank" rel="noopener" data-track="custom_order_thank_you">Also tell us on WhatsApp</a>}
           <Link className="btn quiet" to="/#collection">Back to the collection</Link>
         </div>
       </div>

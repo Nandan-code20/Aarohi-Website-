@@ -13,7 +13,7 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 41 tests, temp DB per file
+npm test                                      # node:test + supertest, 43 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
@@ -64,6 +64,9 @@ docs/                      DECISIONS.md (owner decisions — read before changin
   `form-error` with `role="alert"`, honeypot `.hp`, consent tick-box linking to `/privacy`, busy text on the button.
 - Owner-editable wording lives in `content/*.js`; values left `null` are not shown. Don't invent claims (impact numbers,
   years, materials) — mark unconfirmed copy with a `CONFIRM` comment.
+- Analytics: call `track(name, params)` from `lib/analytics.js` only after a successful action; it does nothing without
+  consent or on /admin. Params must never include personal data or free text. WhatsApp links (`https://wa.me/…`) are
+  counted automatically; add `data-track="place"` to name a new one. Check with `node tests-e2e/analytics_check.cjs`.
 - Set `document.title` per page; add new public pages to the sitemap list in `server/src/app.js` and to footer/menu links in `Layout.jsx`.
 
 ## Design rules (docs/DESIGN.md)

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { BULK, ORG } from '../content/site.js';
 import { Field } from './Auth.jsx';
 import { asset } from '../base.js';
+import { track } from '../lib/analytics.js';
 
 // Bulk and corporate gifting: a short form anyone can send (no account needed).
 export default function Corporate() {
@@ -21,7 +22,11 @@ export default function Corporate() {
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError(''); setErrors({});
-    try { setSent(await api('/bulk-enquiries', { method: 'POST', body: { ...f, quantity: Number(f.quantity) || 0 } })); window.scrollTo(0, 0); }
+    try {
+      setSent(await api('/bulk-enquiries', { method: 'POST', body: { ...f, quantity: Number(f.quantity) || 0 } }));
+      track('corporate_form_submit', { quantity: Number(f.quantity) || 0 });   // only with consent; nothing personal
+      window.scrollTo(0, 0);
+    }
     catch (err) {
       const fe = {}; for (const x of (err.body && err.body.fields) || []) if (!fe[x.field]) fe[x.field] = x.message;
       setErrors(fe); setError(err.message);
@@ -34,7 +39,7 @@ export default function Corporate() {
         <h1 style={{ fontSize: 'var(--size-section)' }}>Thank you, we have your request</h1>
         <p className="lead">Your reference is <strong>{sent.reference}</strong>. We have e-mailed you a copy and will reply{ORG.replyTime ? ` ${ORG.replyTime}` : ''} with availability, prices and timelines.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          {sent.whatsapp_url && <a className="btn" href={sent.whatsapp_url} target="_blank" rel="noopener">Also tell us on WhatsApp</a>}
+          {sent.whatsapp_url && <a className="btn" href={sent.whatsapp_url} target="_blank" rel="noopener" data-track="corporate_thank_you">Also tell us on WhatsApp</a>}
           <Link className="btn quiet" to="/#collection">Back to the collection</Link>
         </div>
       </div>

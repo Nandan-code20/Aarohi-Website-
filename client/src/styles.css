@@ -549,3 +549,12 @@ html { font-size: clamp(100%, 0.5rem + 0.556vw, 118.75%); }
 .co-preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); }
 .co-preview img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); background: var(--sand); }
 .field input[type=file] { min-height: 48px; padding: 10px; }
+
+/* ---------- Analytics consent bar (only when GA_MEASUREMENT_ID is set) ---------- */
+.consent-bar { position: fixed; z-index: 70; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: grid; gap: var(--sp-3); padding: var(--sp-4);
+  background: var(--white); color: var(--ink); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-width: 760px; margin-inline: auto; }
+.consent-bar h2 { font-size: var(--fs-md); margin: 0 0 4px; }
+.consent-bar p { margin: 0; font-size: var(--fs-sm); }
+.consent-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+@media (min-width: 700px) { .consent-bar { grid-template-columns: 1fr auto; align-items: center; } }
+@media print { .consent-bar { display: none; } }

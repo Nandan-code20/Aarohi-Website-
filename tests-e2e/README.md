@@ -20,3 +20,7 @@ Screenshots and a report go to /tmp/qa (set QA_OUT to change). `last-report.txt`
 `responsive_sweep.py` opens 13 pages at 13 sizes (280 px folding phone to 2560 px monitor, phones sideways, tablets)
 plus 200% zoom, and reports sideways scrolling, anything sticking out, cut-off text, tiny text and small tap targets.
 `ONLY=390,1440` limits the sizes. Screenshots go to /tmp/rs (RS_OUT). Latest results: last-responsive-*.json (empty = no problems).
+
+## Analytics check (Node, no Python)
+`analytics_check.cjs` checks the Google Analytics consent banner and events with a test ID (Google is never contacted).
+How to start the test server and run it: see the comment at the top of the file. 29 checks, exit code 0 = passed.

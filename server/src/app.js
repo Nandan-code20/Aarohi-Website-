@@ -17,13 +17,23 @@ function makeLimits(scale = 1) {
   return { api: mk(15, 900), login: mk(15, 30), register: mk(60, 30), mailer: mk(60, 10), otp: mk(10, 5), enquiry: mk(60, 30) };
 }
 
+// Hosts Google Analytics 4 needs (https://developers.google.com/tag-platform/security/guides/csp).
+const GA = config.analyticsId ? {
+  script: ['https://www.googletagmanager.com'],
+  connect: ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+  img: ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+} : { script: [], connect: [], img: [] };
+
 function createApp({ limitScale = 1 } = {}) {
   db.open();
   const app = express();
   app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: {
-    'img-src': ["'self'", 'data:', 'blob:'],
+    'img-src': ["'self'", 'data:', 'blob:', ...GA.img],
+    // Google Analytics only when GA_MEASUREMENT_ID is set (and the script is loaded only after the visitor accepts)
+    'script-src': ["'self'", ...GA.script],
+    'connect-src': ["'self'", ...GA.connect],
     // the contact map (home page) is a Google Maps frame that loads only after the visitor presses "Show map"
     'frame-src': ["'self'", 'https://www.google.com'],
     // only force https once the site is served over https (otherwise local http testing breaks)
@@ -50,7 +60,7 @@ function createApp({ limitScale = 1 } = {}) {
     if (!p) return res.status(404).json({ error: 'NOT_FOUND', message: 'Product not found.' });
     res.json({ product: p });
   });
-  site.get('/api/config', (req, res) => res.json({ contact: config.contact, showPrices: config.showPrices }));
+  site.get('/api/config', (req, res) => res.json({ contact: config.contact, showPrices: config.showPrices, analyticsId: config.analyticsId }));
 
   site.use('/api', require('./routes/customer')(limits));
   site.use('/api', require('./routes/bulk')(limits));

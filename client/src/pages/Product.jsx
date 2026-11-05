@@ -204,7 +204,7 @@ export default function Product() {
 
           <div className="actions">
             <button className="btn addp" type="button" onClick={save} disabled={!!busy}>{busy === 'save' ? 'Adding…' : 'Add to enquiry'}</button>
-            <a className="btn ghost" href={askLink} target="_blank" rel="noopener">Ask about this on WhatsApp</a>
+            <a className="btn ghost" href={askLink} target="_blank" rel="noopener" data-track="product_page">Ask about this on WhatsApp</a>
           </div>
           {out && <p className="small soft">This piece is made to order. Add it to your enquiry and we will tell you how long it takes.</p>}
 
