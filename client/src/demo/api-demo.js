@@ -48,18 +48,33 @@ const findV = (code) => allVariants().find(({ v }) => v.product_code === String(
 const log = (entity, ref, action, changes) => S.log.unshift({ id: S.log.length + 1, at: now(), user_email: me() ? me().email : 'system', entity, entity_ref: ref, action, changes: changes || null });
 const tok = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 
+// fabric / colour: same tidying as server/src/lib/text.js tagList ("cotton ; Zari" -> "Cotton, Zari")
+function tagList(input) {
+  const seen = new Set(), out = [];
+  for (const raw of String(input == null ? '' : input).split(/[,;\n]/)) {
+    const t = raw.trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase()); out.push(t[0].toUpperCase() + t.slice(1));
+    if (out.length === 6) break;
+  }
+  return out.length ? out.join(', ') : null;
+}
+const splitTags = (s) => (s ? String(s).split(',').map((x) => x.trim()).filter(Boolean) : []);
+const withTags = (v) => ({ ...v, fabrics: splitTags(v.fabric), colours: splitTags(v.colours) });
+
 function pubVariant(v) {
   const { id, quantity, search_tags, status, sort_order, created_at, updated_at, updated_by, deleted_at, low_stock, ...rest } = v;
-  return { ...rest, stock_status: stock(quantity) };
+  return { ...withTags(rest), stock_status: stock(quantity) };
 }
-function adminVariant(v) { return { ...v, stock_status: stock(v.quantity), low_stock: v.quantity <= LOW }; }
+function adminVariant(v) { return { ...withTags(v), stock_status: stock(v.quantity), low_stock: v.quantity <= LOW }; }
 function listPublic() {
   return S.products.filter((p) => p.status === 'published').map((p) => {
     const variants = p.variants.filter((v) => v.status === 'published').map(pubVariant);
     if (!variants.length) return null;
     const prices = variants.map((v) => v.price);
     const { id, sku_prefix, status, sort_order, created_at, updated_at, updated_by, deleted_at, ...base } = p;
-    return { ...base, price_from: Math.min(...prices), price_to: Math.max(...prices), variants };
+    const uniq = (key) => { const m = new Map(); for (const v of variants) for (const t of v[key]) if (!m.has(t.toLowerCase())) m.set(t.toLowerCase(), t); return [...m.values()]; };
+    return { ...base, price_from: Math.min(...prices), price_to: Math.max(...prices), fabrics: uniq('fabrics'), colours: uniq('colours'), variants };
   }).filter(Boolean);
 }
 const isLive = (x) => x && x.v.status === 'published' && x.p.status === 'published';
@@ -368,6 +383,7 @@ async function route(method, path, body = {}) {
     const sku = ['AAR', prod.sku_prefix, ...(body.modifier_codes || []), body.design_code, String(n).padStart(3, '0')].join('-');
     const v = { id: 1000 + n, product_code: code, sku, name: prod.name, details: body.details, options: body.options || {}, price: body.price, quantity: body.quantity,
       short_description: null, url_slug: slugify(`${prod.name} ${body.details}`), long_description: null, photo: null, search_tags: null, status: body.status || 'draft',
+      fabric: tagList(body.fabric), colours: tagList(body.colours),
       sort_order: n, created_at: now(), updated_at: now(), updated_by: me().email, deleted_at: null };
     prod.variants.push(v); log('variant', code, 'create', { sku: [null, sku], price: [null, body.price] });
     return { variant: adminVariant(v) };
@@ -379,6 +395,7 @@ async function route(method, path, body = {}) {
       if ((k === 'price' || k === 'quantity') && !(Number.isInteger(body[k]) && body[k] >= 0)) err(400, 'VALIDATION', `${k}: Enter a whole number, 0 or more`);
       changes[k] = [x.v[k], body[k]]; x.v[k] = body[k];
     }
+    for (const k of ['fabric', 'colours']) if (k in body) { const nv = tagList(body[k]); if (nv !== (x.v[k] || null)) { changes[k] = [x.v[k] || null, nv]; x.v[k] = nv; } }
     x.v.updated_by = me().email; x.v.updated_at = now(); log('variant', x.v.product_code, 'update', changes); return { variant: adminVariant(x.v) };
   }
   if ((m = M(/^\/admin\/products\/([\w-]+)$/)) && method === 'PATCH') {

@@ -250,3 +250,5 @@
 ## Preview page (5 Nov 2026)
 - client/scripts-inline.mjs: also embeds pictures from client/public/img/site/ (home page and Custom orders photos
   were missing from the single-file preview). Preview published as a private claude.ai page.
+- client/src/demo/api-demo.js: the preview's pretend server now stores fabric and colour (same tidying as the
+  server) and gives products their fabrics/colours, so the admin fields and home-page filters work in the preview.
