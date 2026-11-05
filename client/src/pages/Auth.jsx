@@ -233,20 +233,35 @@ export function Reset() {
 
 export function ChangePassword({ forced }) {
   const { setUser } = useApp();
-  const [f, setF] = useState({ current_password: '', new_password: '' });
+  const [f, setF] = useState({ current_password: '', new_password: '', again: '' });
   const [state, setState] = useState(null);
+  const msgRef = useRef(null);
+  useEffect(() => { if (state && msgRef.current) msgRef.current.scrollIntoView({ block: 'nearest' }); }, [state]);   // keep the message in view
   async function submit(e) {
     e.preventDefault();
-    try { const r = await api('/auth/change-password', { method: 'POST', body: f }); setUser(r.user); setState({ ok: true }); setF({ current_password: '', new_password: '' }); }
-    catch (err) { setState({ text: err.message }); }
+    // checked here first, so the message says what is actually wrong
+    if (!f.current_password) return setState({ text: forced ? 'Type the temporary password you just logged in with.' : 'Type your current password.' });
+    if (f.new_password && f.new_password === f.current_password) return setState({ text: forced
+      ? 'The first box is for the temporary password you logged in with; the new password must be different from it.'
+      : 'The new password must be different from your current one.' });
+    if (f.new_password !== f.again) return setState({ text: 'The two new passwords are not the same. Type the new password again.' });
+    try {
+      const r = await api('/auth/change-password', { method: 'POST', body: { current_password: f.current_password, new_password: f.new_password } });
+      setUser(r.user); setState({ ok: true }); setF({ current_password: '', new_password: '', again: '' });
+    } catch (err) {
+      setState({ text: err.code === 'BAD_PASSWORD' && forced ? 'The temporary password is not right. Type the password you just used on the login page.' : err.message });
+    }
   }
   return (
     <form className="form" onSubmit={submit} noValidate>
       <h2 style={{ fontSize: '1.5rem' }}>{forced ? 'Choose your own password' : 'Change password'}</h2>
       {forced && <p>This account has a temporary password. Choose a new one to open the admin pages.</p>}
-      {state && (state.ok ? <div className="form-ok" role="status">Password changed.</div> : <div className="form-error" role="alert">{state.text}</div>)}
-      <Field id="current_password" label="Current password" type="password" autoComplete="current-password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} />
+      {state && (state.ok ? <div className="form-ok" role="status" ref={msgRef}>Password changed.</div> : <div className="form-error" role="alert" ref={msgRef}>{state.text}</div>)}
+      <Field id="current_password" label={forced ? 'Temporary password (the one you just logged in with)' : 'Current password'} type="password"
+        autoComplete={forced ? 'off' : 'current-password'} value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })}
+        help={forced ? 'Not your new password: the one you typed on the login page a moment ago.' : undefined} />
       <Field id="new_password" label="New password" type="password" autoComplete="new-password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} help={PASSWORD_RULE} />
+      <Field id="new_password_again" label="Type the new password again" type="password" autoComplete="new-password" value={f.again} onChange={(e) => setF({ ...f, again: e.target.value })} />
       <div><button className="btn">Change password</button></div>
     </form>
   );

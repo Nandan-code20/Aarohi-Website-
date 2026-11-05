@@ -272,3 +272,13 @@
   (client/src/pages/Auth.jsx Field; client/src/styles.css), so people can see what they typed.
 - Check: build OK; server tests 54/54; browser (preview and real site): wrong current password → error; Show reveals
   "Admin@123 " (capital + space); with admin@123 the change succeeds and Admin opens (11 tabs).
+
+## First-login password screen made clearer (5 Nov 2026) — owner typed the new password in both boxes
+- Forced change (temporary password): first box now "Temporary password (the one you just logged in with)" with the
+  help "Not your new password: the one you typed on the login page a moment ago."; browser autofill off for it.
+- New box "Type the new password again"; checks before sending: empty first box, same password in the first two
+  boxes (explains the first box is the temporary one), new passwords not matching. A wrong temporary password says
+  "Type the password you just used on the login page." The message scrolls into view.
+- Account page "Change password" keeps "Current password" and also gets the repeat box.
+- Check: build OK; server tests 54/54; browser (preview and real site): same password in both → explained; wrong
+  temporary → explained; repeat typo → explained; correct → "Password changed." and Admin opens; Account change works.
