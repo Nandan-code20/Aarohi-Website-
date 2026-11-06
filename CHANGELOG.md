@@ -296,3 +296,8 @@
   page, equal margins, no overflow; home 13,136 → ~10,200 px tall on desktop, 21,080 → ~14,400 on a phone;
   filters, category buttons, "Shop the collection" and "Our story" links work; no page errors on home, product,
   custom orders, corporate, about, contact, enquiry list, privacy, admin and login.
+
+## Quiet pass reverted (6 Nov 2026) — owner: "Go back to the earlier look completely."
+- The code of the quiet pass (commit ca1ef60) is undone: quiet.css removed, Home.jsx, home.js, Feedback.jsx,
+  custom.js and App.jsx back to how they were. The site looks exactly as before 6 Nov 2026. All other fixes stay.
+- The design review (docs/DESIGN-REVIEW.md) is kept for reference.

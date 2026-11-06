@@ -30,7 +30,7 @@ server/src/db.js           opens SQLite (WAL) + additive migrations in migrate()
 server/src/routes/*.js     auth, admin (products), customer (wishlist/enquiries), bulk, feedback, team
 server/src/lib/            catalogue (IDs/SKUs, public listing), mailer, sms, audit, text, security
 server/test/*.test.js      add new test files to the "test" script in server/package.json
-client/src/App.jsx         routes + CSS import order (tokens → styles → theme → ui → quiet; last wins)
+client/src/App.jsx         routes + CSS import order (tokens → styles → theme → ui; last wins)
 client/src/pages/          Home, Product, Wishlist (enquiry list), Corporate, Info (About/FAQ/Contact/Privacy/Terms), Auth, Feedback
 client/src/admin/Admin.jsx all admin tabs in one file
 client/src/content/        editable wording (site.js: ORG, FAQ, BULK, LEGAL; home.js)
@@ -94,7 +94,6 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 3. What the code ships today (CHANGELOG Phase 1–3, `tokens.css` + `ui.css` loaded last): website.zip look — terracotta
    `#B5502E`, maroon `#7A2B29`, cream `#FBF3E6`, olive, gold; **Fraunces** headings + **Work Sans** body; pill buttons,
    rounded cards with shadows. Anek Latin is loaded but used only for the catalogue PDFs.
-**Owner, 5 Nov 2026: keep the current (layer 3) look for Phase 2. 6 Nov 2026: quiet pass approved** —
-`quiet.css` removes the ornaments (no resting shadows, card borders, eyebrow labels, accent italics, numbering,
-icon squares; one 14 px radius; home type scale of five sizes). Don't add those ornaments back. New UI must **reuse existing classes and tokens** (`.btn`, `.pill`, `.field`, `.form`,
+**Owner, 5 Nov 2026: keep the current (layer 3) look for Phase 2.** A "quiet pass" (no shadows/labels, shorter home
+page) was tried on 6 Nov 2026 and **reverted at the owner's request** — don't change the look without asking. New UI must **reuse existing classes and tokens** (`.btn`, `.pill`, `.field`, `.form`,
 `var(--…)` from `tokens.css`) so it matches the pages around it, and must not introduce a third look.

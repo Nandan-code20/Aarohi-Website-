@@ -81,3 +81,6 @@ It would change the look DSF decided to keep on 4 Nov and needs the skill's miss
 Other pages get the quiet layer (no resting shadows, no card borders, one radius) but keep their own type sizes;
 the product page still uses eight sizes. Change 3 (photographs for Vanity Pouch, Lunch Bag, Card Holder and
 Thorana) is with DSF; meanwhile those four come last in the collection.
+
+**Reverted 6 Nov 2026** at the owner's request; the site is back to the "before" state. This review stays as a
+reference for later decisions.

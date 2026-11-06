@@ -114,3 +114,6 @@ client/src/quiet.css (loaded last; remove its import in App.jsx to see the earli
   craft → story (one maroon section: our story, the programme, how to help) → reviews → Instagram → contact
   (a plain list instead of icon cards). Removed: Featured, Shop by category, the gallery (they repeated the
   slideshow, the category buttons and the collection's photos), the story's count row and the hero's badge row.
+
+**Reverted the same day** (owner: "Go back to the earlier look completely."): the site keeps the look described
+above this section; quiet.css no longer exists.

@@ -42,6 +42,7 @@ export function FeedbackSection() {
     <section className="band band--tint fb-section" id="reviews" aria-labelledby="fb-title">
       <div className="container">
         <div className="band-head center">
+          <span className="eyebrow">{REVIEWS.eyebrow}</span>
           <h2 id="fb-title">{REVIEWS.title}</h2>
           <p className="lede"><Stars n={Math.round(d.average)} /> <strong>{d.average}</strong> out of 5 · {d.count} {d.count === 1 ? 'review' : 'reviews'}</p>
         </div>

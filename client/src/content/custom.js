@@ -13,7 +13,7 @@ export const CUSTOM = {
   // Ideas, using designs already in the Aarohi catalogue. CONFIRM with the team which of these they take on.
   examples: [
     { img: '/img/site/totebag-4.webp', alt: 'Cream tote bag with a hand-painted tree of life design', title: 'A tote in your size', text: 'One of our tote designs, bigger, smaller or with a different handle length.' },
-    { img: '/img/site/why-aarohi-2.webp', alt: 'Artisan hand-painting an intricate mandala design in orange and white', title: 'A motif of your choice', text: 'A mandala, Warli figures or a motif from your picture, painted by hand.' },
+    { img: '/img/site/why-aarohi-2.webp', alt: 'Artisan hand-painting an intricate mandala design in orange and white', title: 'A hand-painted motif you choose', text: 'A mandala, Warli figures or a motif from your picture, painted by hand.' },
     { img: '/img/site/p2008.webp', alt: 'Fan of colourful silk brocade pouches with zari borders', title: 'Your colours and fabric', text: 'Pouches and purses in the colours of your event, with a zari border.' },
     { img: '/img/site/about-aarohi.webp', alt: 'Five canvas pouches hand-painted with Warli animal motifs laid on grass', title: 'A matching set', text: 'The same design across several pieces, for a family, a wedding or a team.' },
   ],

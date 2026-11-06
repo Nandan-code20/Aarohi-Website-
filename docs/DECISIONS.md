@@ -1,6 +1,9 @@
 # Decisions log (latest first)
 
-## Quiet pass (6 Nov 2026) — owner: "ok go on" to the design review's changes 1 and 2
+## Quiet pass REVERTED (6 Nov 2026) — owner: "Go back to the earlier look completely."
+The look stays as it was before the quiet pass. Do not apply the design review's changes without asking again.
+
+## Quiet pass (6 Nov 2026, later reverted) — owner: "ok go on" to the design review's changes 1 and 2
 - Same look (palette, Fraunces + Work Sans, photographs, pill buttons) without the ornaments, and a shorter home
   page. Details: docs/DESIGN.md "Quiet pass"; numbers: docs/DESIGN-REVIEW.md. Reversible: client/src/quiet.css.
 - Waiting for the owner: photographs of Vanity Pouch, Lunch Bag, Card Holder and Thorana.
