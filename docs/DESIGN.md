@@ -98,3 +98,19 @@ WhatsApp button, feedback, filters/sort, all admin tools.
 Changed from the prototype on purpose: terracotta and WhatsApp-green buttons a shade darker and some greys darker
 (contrast 4.5:1); buttons and pills at least 40–44 px; no prices on cards (owner's decision); no ♡ on cards (the
 enquiry list replaces the separate wishlist).
+
+## Quiet pass (6 Nov 2026) — owner: "ok go on" after docs/DESIGN-REVIEW.md
+Same palette, the same two typefaces and every photograph; the ornaments removed. All of it is in
+client/src/quiet.css (loaded last; remove its import in App.jsx to see the earlier look) plus markup changes:
+- No small spaced-capital labels above headings, no coloured italic phrase in the title, no 01–04 numbering,
+  no icons in tinted squares, no shadows on things at rest (menus, drawer, dialogs, toast keep theirs), no thin
+  card borders (surfaces separated by tone), no background motif, no gradient behind the first screen (the dark
+  scrim under the slideshow caption stays: it keeps the text readable), no accent edge on the catalogue box.
+- One corner radius (14 px) for cards, panels and photos; buttons and filter pills stay fully round.
+- Home type scale, five sizes: title 27→84 px (two lines at every width, measured from 320 to 1440 px),
+  section 28→48, sub-heading 22, text 17, small 14. Running text in the full ink. Form labels in sentence case.
+- Home order: first screen (title across the width; sentence and actions beside the slideshow; on phones title
+  first) → promise strip → full collection (pieces without a photo last) → catalogue → how an enquiry works →
+  craft → story (one maroon section: our story, the programme, how to help) → reviews → Instagram → contact
+  (a plain list instead of icon cards). Removed: Featured, Shop by category, the gallery (they repeated the
+  slideshow, the category buttons and the collection's photos), the story's count row and the hero's badge row.

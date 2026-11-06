@@ -7,7 +7,8 @@ import '@fontsource-variable/work-sans';                // body text (website.zi
 import './tokens.css';  // website.zip design tokens (loaded first)
 import './styles.css';
 import './theme.css';   // the prototype's look (index.html), applied on top
-import './ui.css';      // website.zip look (Phase 1), loaded last so it wins
+import './ui.css';      // website.zip look (Phase 1)
+import './quiet.css';   // 6 Nov 2026: same look without the ornaments (docs/DESIGN-REVIEW.md); loaded last so it wins
 import { AppProvider } from './state.jsx';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';

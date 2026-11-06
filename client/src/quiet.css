@@ -1,0 +1,111 @@
+/* ==========================================================================================
+   QUIET LAYER — 6 Nov 2026 (design review: docs/DESIGN-REVIEW.md; owner: "ok go on")
+   Loaded LAST (App.jsx). Keeps the palette, the two typefaces and every photograph, and takes away
+   the ornaments: shadows on things at rest, thin card borders, the background motif, the hero gradient,
+   five different corner radii and soft-grey running text. Sets one five-step type scale.
+   To see the earlier look again, remove the import of this file from App.jsx and rebuild.
+   ========================================================================================== */
+
+:root {
+  --round: 14px;                                          /* the one radius for cards, panels and photos */
+  /* five sizes */
+  --t-display: clamp(1.625rem, 0.3rem + 7.1vw, 5.25rem);  /* 27 px at 320 → 84 px: the title, two lines at every width (measured) */
+  --t-section: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);      /* 28 → 48 px: section headings */
+  --t-sub: 1.375rem;                                      /* 22 px: sub-headings */
+  --t-body: 1.0625rem;                                    /* 17 px: running text */
+  --t-small: 0.875rem;                                    /* 14 px: captions, notes, labels, buttons */
+}
+
+/* ---------- 1. Nothing at rest casts a shadow. Dialogs, the enquiry drawer, menus, the toast and the
+   consent bar live outside <main> or are dialogs, and keep theirs; focus rings are kept too. ---------- */
+main :where(*:not(:focus-visible):not([role=dialog], [role=dialog] *, .modal, .modal *)) { box-shadow: none !important; }
+
+/* ---------- 2. Surfaces are separated by tone, not by lines ---------- */
+main :is(.card, .product-card, .catbox, .panel-sec, .info-card, .contact-card, .testi-card, .form-page,
+  .wl-item, .faq details, .contact-list > div, .co-steps li, .co-examples li, .show-card) { border: 0 !important; }
+
+/* ---------- 3. No background motif, no gradient behind the first screen ---------- */
+.hero2 { background: var(--bg); }
+.hero2::before, .band--pattern::before { display: none; }
+
+/* ---------- 4. One corner radius (buttons and filter pills stay fully round) ---------- */
+main :is(.card, .product-card, .catbox, .panel-sec, .show-card, .contact-card, .map-wrap, .form-page, .testi-card,
+  .co-steps li, .co-examples li, .ig-post, .ig-skel, .wl-item, .faq details, .how-message, .story-media img,
+  .craft-media img, .community-media img, .community-pair img) { border-radius: var(--round) !important; }
+main .catbox > img { border-radius: 6px !important; }   /* the printed catalogue's cover, shown as a page */
+
+/* ---------- 5. Type: five sizes; running text in the full ink ---------- */
+main p, main li, main dd, main blockquote { font-size: var(--t-body); }
+main:has(.hero2) h2 { font-size: var(--t-section) !important; text-wrap: balance; }   /* home page only */
+main:has(.hero2) h3 { font-size: var(--t-sub) !important; text-wrap: balance; }
+main .small, main figcaption, main .help, main .err, main .field-note, main .resbar, main label, main dt,
+main .btn, main .chip, main .pill, main select, main .floor .cat, main .product-status, main .stars-line { font-size: var(--t-small) !important; }
+main .floor .card h3, main .trust-item span, main .catbox h2, main .how-steps strong { font-size: var(--t-body) !important; font-weight: 650; }
+main .floor .cat { text-transform: none; letter-spacing: 0; }
+.lede, .feature-item p, .tile-desc, .story-text p, .co-examples p, .product-body p { color: var(--ink) !important; }
+.band--dark :is(p, li, dd, dt, .lede, figcaption, footer) { color: var(--cream) !important; }
+
+/* ---------- 6. First screen: the title across the full width in two lines; under it the sentence and the action
+   on the left and the team's slideshow, the largest thing on the screen, on the right ---------- */
+.hero2 { padding-block: clamp(28px, 4vw, 56px) clamp(48px, 7vw, 112px); }
+.hero-grid { grid-template-columns: .9fr 1.1fr; gap: clamp(24px, 3vw, 48px) clamp(24px, 4vw, 64px); align-items: start; }
+.hero-title { grid-column: 1 / -1; font-size: var(--t-display) !important; max-width: none; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; color: var(--ink); margin: 0; }
+.hero-copy .lede { font-size: var(--t-sub); max-width: 30ch; line-height: 1.4; margin-top: 0; }
+.hero-copy .hero-actions { margin-top: 32px; }
+.hero-visual .show-card .hero-photo { aspect-ratio: 4 / 3 !important; }
+main .hero-copy { align-self: center; }   /* the sentence and actions sit centred beside the picture, no empty patch below */
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-copy .lede { font-size: var(--t-body); }
+  /* phones: the title and the action first, the picture after (an older rule put the picture first) */
+  main .hero-title { order: 0; } main .hero-copy { order: 1; } main .hero-visual { order: 2; }
+}
+
+/* ---------- 7. Section rhythm: clearly more space between sections than inside them ---------- */
+.band { padding-block: clamp(64px, 9vw, 136px); }
+.band-head { margin-bottom: clamp(32px, 4vw, 56px); }
+
+/* ---------- 8. Story (one section on maroon since 6 Nov 2026) ---------- */
+.story-stack { display: grid; gap: clamp(56px, 8vw, 120px); }
+.story-media figcaption { margin-top: 12px; }
+.story-media img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.story-text { display: grid; gap: 14px; margin-top: 24px; }
+.story-quote { margin: 32px 0 0; padding: 0; }
+.story-quote p { font-family: var(--font-display); font-size: var(--t-sub) !important; line-height: 1.4; }
+.story-quote footer { margin-top: 12px; font-size: var(--t-small) !important; }
+.story-programme > p { max-width: 62ch; margin-top: 16px; }
+.pillars-plain { display: grid; gap: 28px 40px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 40px 0 0; }
+.pillars-plain dt { font-family: var(--font-display); font-size: var(--t-sub) !important; font-weight: 600; margin-bottom: 8px; }
+.pillars-plain dd { margin: 0; }
+.help-list { margin: 20px 0 0; padding-left: 1.2em; display: grid; gap: 10px; list-style: disc; }
+.band--dark .community-split { margin-top: 0; }
+@media (max-width: 1000px) { .pillars-plain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .pillars-plain { grid-template-columns: 1fr; } }
+
+/* ---------- 9. Craft list without icon squares; contact details as a plain list ---------- */
+.feature-list { display: grid; gap: 20px; }
+.contact-dl { display: grid; gap: 20px; margin: 0; }
+.contact-dl dt { font-weight: 650; color: var(--maroon); }
+.contact-dl dd { margin: 2px 0 0; }
+
+/* ---------- 10. The catalogue box: no accent edge ---------- */
+main .catbox { border-left: 0 !important; }
+
+/* ---------- 11. Form labels in sentence case (no small spaced capitals); map box without the pattern ---------- */
+main .field label, main .contact-card label { text-transform: none !important; letter-spacing: 0 !important; font-weight: 650; }
+main .map-off, main .map-wrap { background-image: none !important; }
+main .map-off::before, main .map-off::after { display: none !important; }
+main .field label { color: var(--ink) !important; }
+
+/* ---------- 12. Remaining sizes mapped onto the five steps (measured 6 Nov 2026) ---------- */
+main .lede { font-size: var(--t-body); }
+main .hero-copy .lede { font-size: var(--t-sub); }
+@media (max-width: 900px) { main .hero-copy .lede { font-size: var(--t-body); } }
+main .trust-item, main .slide-desc, main .catbox p, main .soon { font-size: var(--t-small) !important; }
+main .slide-caption a { font-size: var(--t-sub) !important; }
+main .co-examples h3, main .co-steps h3 { text-wrap: balance; }
+@media (max-width: 359px) {   /* the narrowest phones: keep the title and section headings to two lines */
+  main .hero-title { font-size: 1.5rem !important; }
+  main:has(.hero2) h2 { font-size: 1.5rem !important; }
+}
+main .feature-item p { font-size: var(--t-body); }

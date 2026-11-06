@@ -8,14 +8,14 @@
 // ============================================================================================================
 
 export const HERO = {
-  eyebrow: 'आरोही · The One Who Ascends',
-  title: ['Handmade Accessories', 'That Lift Lives'],          // second part is shown in terracotta italics
+  // 6 Nov 2026: the small label above the headline and the coloured italic phrase were removed (design review);
+  // the meaning of the name is told in the story section.
+  title: 'Handmade Accessories That Lift Lives',
   // CONFIRM: website.zip: "Every AAROHI tote, pouch and purse is hand-stitched and hand-painted by talented young
   //          artisans from marginalised communities — turning raw creative talent into dignified livelihood, one piece at a time."
   lede: 'Handmade by women artisans of Dream School Foundation · every piece supports education',   // current site
-  badges: ['100% Handmade', 'Made by women artisans', 'Supports education'],
+  // badges row removed 6 Nov 2026 (it repeated the trust strip right below the first screen)
   // CONFIRM: website.zip badges "Natural & Upcycled Fabrics", "Youth & Women Led", "Proceeds Fund Education"
-  statCaption: 'handmade pieces in the collection',            // the number is live
   // CONFIRM: website.zip stat "9+ Years empowering young artisans through LEAP"
 };
 
@@ -30,7 +30,6 @@ export const TRUST = [
 //          education" and "One of a Kind: No two pieces are alike".
 
 export const STORY = {
-  eyebrow: 'Our story',
   title: 'From Untapped Talent to Thriving Craft',
   paragraphs: [
     'AAROHI — Sanskrit for “the one who ascends” — is an initiative of Dream School Foundation under our Livelihood and Employment Assistance Programme (LEAP).',
@@ -46,17 +45,10 @@ export const STORY = {
   // stats are live counts; CONFIRM: website.zip "53% Graduate employability in India", "100% Proceeds fund education & livelihood", "4 Product lines"
 };
 
-export const FEATURED = {
-  eyebrow: 'Featured products',
-  title: 'Crafted to Carry, Made to Matter',
-  lede: 'A few pieces picked by the Aarohi team. Choose the size and design on each piece’s page, then send us an enquiry.',
-  // CONFIRM: website.zip: "Four signature lines — each hand-finished, each one funding a young artisan’s future. Prices on enquiry; every piece is made in small, limited batches."
-};
-
-export const CATEGORIES = { eyebrow: 'Product categories', title: 'Shop by Category' };
+// FEATURED and CATEGORIES sections removed from the home page 6 Nov 2026 (the slideshow and the category buttons
+// above the collection already show them).
 
 export const CRAFT = {
-  eyebrow: 'Craftsmanship',
   title: 'Made By Hand, Made to Last',
   lede: 'Every AAROHI piece is conceived out of sheer passion and the individual skill of its maker — with a deliberate emphasis on quality and utility.',
   // CONFIRM: website.zip ends "… quality, utility and the planet."; its heading eyebrow is "Craftsmanship & Sustainability"
@@ -74,8 +66,8 @@ export const CRAFT = {
   ],
 };
 
+// Part of the story section since 6 Nov 2026 (title = its sub-heading).
 export const COMMUNITY = {
-  eyebrow: 'Empowering communities',
   title: 'Livelihood That Creates Ripples',
   // current site ("The women who make Aarohi"); CONFIRM: website.zip paragraph about the pandemic and school drop-outs
   lede: 'Each piece in this collection is handmade with care, creativity and purpose. Aarohi is part of Dream School Foundation in Bangalore, and its work is connected to a larger vision: creating opportunities, supporting education and making a positive difference in the community.',
@@ -85,7 +77,6 @@ export const COMMUNITY = {
     ['Mentor', 'Intensive mentoring and nurturing from experts in art, design and tailoring.'],
     ['Collective Action', 'Enrolling more people from diverse backgrounds to support education and livelihood together.'],
   ],
-  helpEyebrow: 'How you can help',
   helpTitle: 'Small Acts, Real Impact',
   help: ['Promote AAROHI products within your circles', 'Invest in an AAROHI piece for yourself or as a gift',
     'Connect us with your organisation for partnerships', 'Spread the word about AAROHI'],
@@ -97,11 +88,11 @@ export const COMMUNITY = {
   ],
 };
 
-export const GALLERY = { eyebrow: 'Product showcase', title: 'A Closer Look at the Craft', lede: 'Click any piece to see it up close.' };
+// GALLERY section removed 6 Nov 2026: it repeated the collection's photographs.
 
 // Instagram section (shown only when INSTAGRAM_HANDLE is set on the server; posts need the access token too)
-export const INSTAGRAM = { eyebrow: 'On Instagram', title: 'New from the workshop', lede: 'Fresh pieces and behind-the-scenes moments from our artisans.' };
-export const REVIEWS = { eyebrow: 'What our customers say', title: 'Loved for Its Craft & Cause' };
+export const INSTAGRAM = { title: 'New from the workshop', lede: 'Fresh pieces and behind-the-scenes moments from our artisans.' };
+export const REVIEWS = { title: 'Loved for Its Craft & Cause' };
 // Photo and role for the three website.zip quotes (shown only after the team approves them in Admin → Feedback).
 export const REVIEW_PEOPLE = {
   'Regine Oesch-Aiyer': { photo: '/img/site/regine-sm.webp', role: 'Founder, Meenakshi Foundation' },
@@ -110,7 +101,6 @@ export const REVIEW_PEOPLE = {
 };
 
 export const CONTACT = {
-  eyebrow: 'Get in touch',
   title: 'Let’s Create Something Meaningful',
   lede: 'Have a question about a product, a bulk order, or a partnership idea? We’d love to hear from you.',
   formNote: 'This opens your email app addressed to {email} — nothing is sent from this page directly.',

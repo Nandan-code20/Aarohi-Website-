@@ -61,3 +61,23 @@ No Awwwards-weighted score is given (its rubric file was missing).
 
 Bigger option, not recommended now: a full redesign through the skill (new direction, palette and composition).
 It would change the look DSF decided to keep on 4 Nov and needs the skill's missing scripts.
+
+## After (6 Nov 2026) — changes 1 and 2 applied (owner: "ok go on")
+
+| Check | Home before | Home after |
+|---|---|---|
+| Headlines over 2 lines | 3 (H1 at 1440 and 390, two H2s at 390) | 0 at 320, 390, 768 and 1440 |
+| Small tracked-caps labels | 15 | 0 |
+| Shadows at rest | 42 | 1 (inside the slideshow) |
+| Borders ≤ 1.5 px | 46 | 8 (form fields) |
+| Gradients | 2 | 1 (the scrim under the slideshow caption) |
+| Corner radii | 6, 10, 12, 18, 28 | 14 (+ 6 for the catalogue cover, round buttons) |
+| Text sizes in the page content | 9+ | 5 at every width (e.g. 14, 17, 22, 48, 84 at 1440) |
+| Largest type | 60 px | 84 px |
+| Outer margins at 1440 | 132 / 100 | 132 / 132 |
+| Page height desktop / phone | 13,136 / 21,080 px | about 10,200 / 14,400 px |
+| Horizontal overflow | none | none |
+
+Other pages get the quiet layer (no resting shadows, no card borders, one radius) but keep their own type sizes;
+the product page still uses eight sizes. Change 3 (photographs for Vanity Pouch, Lunch Bag, Card Holder and
+Thorana) is with DSF; meanwhile those four come last in the collection.

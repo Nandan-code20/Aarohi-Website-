@@ -1,5 +1,10 @@
 # Decisions log (latest first)
 
+## Quiet pass (6 Nov 2026) — owner: "ok go on" to the design review's changes 1 and 2
+- Same look (palette, Fraunces + Work Sans, photographs, pill buttons) without the ornaments, and a shorter home
+  page. Details: docs/DESIGN.md "Quiet pass"; numbers: docs/DESIGN-REVIEW.md. Reversible: client/src/quiet.css.
+- Waiting for the owner: photographs of Vanity Pouch, Lunch Bag, Card Holder and Thorana.
+
 ## Phase 2 — owner's answers (5 Nov 2026)
 - Look: keep the current website look (website.zip: Fraunces/Work Sans, terracotta/maroon, rounded) for Phase 2 work.
   DESIGN.md's original Anek Latin / square-corner system is not applied. Settle the overall look later.

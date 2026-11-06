@@ -282,3 +282,17 @@
 - Account page "Change password" keeps "Current password" and also gets the repeat box.
 - Check: build OK; server tests 54/54; browser (preview and real site): same password in both → explained; wrong
   temporary → explained; repeat typo → explained; correct → "Password changed." and Admin opens; Account change works.
+
+## Quiet pass: same look without the ornaments, shorter home page (6 Nov 2026) — owner: "ok go on"
+- New client/src/quiet.css (loaded last): no resting shadows, no card borders, no background motif or hero gradient,
+  one 14 px radius, five-step home type scale, running text in full ink, sentence-case form labels.
+- client/src/pages/Home.jsx: title across the full width (two lines at every width), no label, italic phrase, badge
+  row, floating photo or count card; sections reordered; Featured, Shop by category and Gallery removed; Our story
+  and Community merged into one maroon story section; craft list and contact details without icons; pieces without
+  a photo last in the collection. client/src/content/home.js tidied (unused labels and sections removed, noted).
+  client/src/pages/Feedback.jsx: no label above the reviews heading. client/src/content/custom.js: card heading
+  "A motif of your choice" (fits its column).
+- Check: client build OK; measured at 320/390/768/1440: no headline over two lines, five text sizes on the home
+  page, equal margins, no overflow; home 13,136 → ~10,200 px tall on desktop, 21,080 → ~14,400 on a phone;
+  filters, category buttons, "Shop the collection" and "Our story" links work; no page errors on home, product,
+  custom orders, corporate, about, contact, enquiry list, privacy, admin and login.
