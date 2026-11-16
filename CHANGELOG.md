@@ -323,3 +323,14 @@
 - Up to 600 px wide: 44 × 44 px (was 56 × 56), icon 22 px (was 28), 12 px from the corner (was 16). Tablets and
   desktops unchanged. Still a comfortable thumb target; label for screen readers unchanged. client/src/ui.css.
 - Check: measured 44 × 44 at 360/390/600 px and 56 × 56 from 601 px; tapping it opens WhatsApp in a new tab.
+
+## Slideshow on phones (16 Nov 2026) — owner: "image on carousel not looking good in small screen devices"
+- Up to 600 px: the photo is shown clean at 4:3 (no dark overlay); the name and one line of description sit in a
+  light strip under it; the buttons are 40 px in the photo's corner (they and the overlay covered 70–87% of the
+  photo before; now 3–6%); the "25 handmade pieces" card is hidden on phones (it covered the top of the photo).
+  Tablets and desktops unchanged. client/src/ui.css.
+- Not fixable in code: the product photos in the database are at most 520 px wide, so they look slightly soft on
+  sharp phone screens. Uploading the full-size photos in Admin → Products (Replace) creates 480/960/1600 px copies
+  that phones use automatically.
+- Check: measured at 320/360/390/414/600 px (photo 4:3 above the caption, count card hidden) and 601 px (unchanged);
+  Next button works; no page errors.

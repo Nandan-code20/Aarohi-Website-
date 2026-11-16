@@ -598,3 +598,19 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
   .wa-float { width: 44px; height: 44px; min-height: 0; min-width: 0; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
   .wa-float svg { width: 22px; height: 22px; }
 }
+/* Slideshow on phones (owner, 16 Nov 2026: "image on carousel not looking good in small screen devices").
+   Before: a dark overlay with the name, description and three 44 px buttons covered 70–87% of the photo, and the
+   "25 handmade pieces" card covered its top. Now: the photo is shown clean at 4:3, the name and one line of
+   description sit in a light strip under it, the buttons are 40 px in the photo's corner, the count card is hidden. */
+@media (max-width: 600px) {
+  .hero-visual .show-card { background: var(--white); }
+  .hero-visual .show-card .hero-photo { aspect-ratio: auto !important; height: calc((min(100vw, 640px) - 32px) * .75 + 76px) !important; background: var(--white); }
+  .hero-visual .hero-show .slide { display: flex; flex-direction: column; }
+  .hero-visual .hero-show .slide-pic { flex: 1 1 auto; min-height: 0; height: auto; }
+  .hero-visual .slide-caption { position: static; flex: none; height: 76px; padding: 12px 16px; background: var(--white); align-content: center; }
+  .hero-visual .slide-caption a { color: var(--ink); font-size: 1.25rem; line-height: 1.2; }
+  .hero-visual .slide-caption .slide-desc { color: var(--text-muted); font-size: .875rem; -webkit-line-clamp: 1; line-clamp: 1; }
+  .hero-visual .show-controls { left: auto; right: 10px; top: auto; bottom: calc(76px + 10px); gap: 6px; }
+  .hero-visual .show-controls button { width: 40px; height: 40px; font-size: 1rem; background: rgba(255, 255, 255, .9); }
+  .hero-stat { display: none; }
+}
