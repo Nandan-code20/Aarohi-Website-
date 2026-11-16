@@ -260,7 +260,7 @@ figcaption.cap { font-size: var(--size-small); margin-top: 8px; opacity: .9; }
 .check.done .dot { background: var(--available); }
 @media (max-width: 860px) { .form-page { grid-template-columns: 1fr; } .form-page aside { display: none; } }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; }   /* positioned, so hidden labels in cells stay inside the scroll box instead of widening the page */
 table.plain { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 table.plain th, table.plain td { text-align: left; padding: 10px 12px; vertical-align: top; }
 table.plain thead th { font-weight: 620; background: var(--surface-2); position: sticky; top: 0; }

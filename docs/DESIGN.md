@@ -117,3 +117,8 @@ client/src/quiet.css (loaded last; remove its import in App.jsx to see the earli
 
 **Reverted the same day** (owner: "Go back to the earlier look completely."): the site keeps the look described
 above this section; quiet.css no longer exists.
+
+## Responsive fixes (16 Nov 2026)
+Layout-only fixes from a 14-page × 14-width sweep (CHANGELOG): headline before the slideshow on phones/tablets,
+product page side by side from 600 px, custom-order steps 2×2 below 1180 px, admin tabs in one scrolling row on
+phones, one-line header at 360 px, taller footer tap targets. The look itself is unchanged.

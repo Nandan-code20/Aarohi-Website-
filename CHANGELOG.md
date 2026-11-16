@@ -301,3 +301,20 @@
 - The code of the quiet pass (commit ca1ef60) is undone: quiet.css removed, Home.jsx, home.js, Feedback.jsx,
   custom.js and App.jsx back to how they were. The site looks exactly as before 6 Nov 2026. All other fixes stay.
 - The design review (docs/DESIGN-REVIEW.md) is kept for reference.
+
+## Responsive fixes (16 Nov 2026) — owner: "responsive is not working properly"
+- Checked 14 pages at 14 widths (320–1440 px) in a real browser: sideways scrolling, elements past the screen edge,
+  cut-off text, tap sizes, header overlaps, plus screenshots at 360/600/768/900/1024.
+- Fixed (layout only; colours, fonts and decoration unchanged), at the end of client/src/ui.css and client/src/styles.css:
+  - Admin at 760–820 px scrolled sideways by 34 px: hidden labels in the product table escaped its scroll box
+    (.table-wrap is now positioned).
+  - Home on phones and tablets (≤980 px): the headline and "Shop the collection" now come before the slideshow,
+    which is full width (up to 640 px) and 4:3; before, the photo filled the first screen and at 768–980 px sat in a
+    narrow column.
+  - Product page 600–860 px: photo and details side by side (before: a full-screen photo, details below it).
+  - Custom orders 900–1179 px: the four steps two by two (before: four narrow columns, ~3 words a line).
+  - Admin on phones: the 11 tabs in one sideways-scrolling row (before: five rows); search box kept inside the panel.
+  - Header on 360–400 px phones: slightly smaller logo so Login, enquiry list and menu stay on one line (they
+    needed 369 px and dropped to a second line at 360 px).
+  - Footer links: 40 px tap height on touch screens (was 32).
+- Check: no sideways scrolling or page errors on any page at any width; client build OK; server tests 54/54.

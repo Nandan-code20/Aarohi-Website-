@@ -556,3 +556,38 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
 .band--tint .feature-icon { background: var(--white); }
 .hero-visual .slide-caption { padding-bottom: 76px; }
 .hero-visual .show-controls { left: 20px; right: auto; bottom: 14px; top: auto; }
+
+/* ==========================================================================
+   RESPONSIVE FIXES (16 Nov 2026, owner: "responsive is not working properly")
+   Layout only: same colours, fonts and decoration. Found with a sweep of 14 pages at 14 widths (320–1440 px).
+   ========================================================================== */
+/* Home, phones and tablets (≤980 px): the headline and "Shop the collection" come first, the slideshow after,
+   full width (up to 640 px) and less tall, so the first screen says what Aarohi is. Before, the photo filled the
+   first screen and, at 768–980 px, sat in a narrow column with empty space beside it. */
+@media (max-width: 980px) {
+  .hero-visual { order: 2; max-width: 640px; margin: 0 auto; }
+  .hero-visual .show-card .hero-photo { aspect-ratio: 4 / 3 !important; }
+}
+/* Product page, 600–860 px: photo and details side by side instead of a full-screen photo with the name,
+   price and options below it. */
+@media (min-width: 600px) and (max-width: 860px) {
+  .pdp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 24px; }
+  .pdp-photo { position: sticky; top: 96px; }
+  .pdp-photo .frame { aspect-ratio: 1 / 1; height: auto; }
+}
+/* Custom orders: the four steps side by side only from 1180 px; two by two on tablets and small laptops
+   (at 900–1180 px each step had about three words per line). */
+@media (min-width: 900px) and (max-width: 1179px) { .co-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Admin on phones: the 11 tabs in one row that scrolls sideways, instead of five rows of buttons. */
+@media (max-width: 600px) {
+  .admin-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .admin-tabs button { flex: none; }
+}
+/* Footer links: a taller tap area on touch screens (were 32 px). */
+@media (pointer: coarse) { .footer-col a { min-height: 40px; } }
+/* Header on 360–400 px phones (many Android phones are 360 px wide): a slightly smaller logo keeps the logo,
+   Login, enquiry list and menu on one line (it needed 369 px, so the buttons dropped to a second line). */
+@media (min-width: 360px) and (max-width: 400px) { header .logo img { height: 32px !important; width: auto !important; } }
+/* Admin search box: never wider than the admin panel on phones (it ran into the panel's edge). */
+.admin .search { flex: 1 1 260px; max-width: 100%; min-width: 0; }
+.admin .search input { min-width: 0; width: 100%; }
