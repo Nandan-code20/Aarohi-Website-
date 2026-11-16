@@ -591,3 +591,10 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
 /* Admin search box: never wider than the admin panel on phones (it ran into the panel's edge). */
 .admin .search { flex: 1 1 260px; max-width: 100%; min-width: 0; }
 .admin .search input { min-width: 0; width: 100%; }
+/* WhatsApp button on phones (owner, 16 Nov 2026: "make the whatsapp button smaller on phones"): 44 px instead
+   of 56 (44 px is still a comfortable thumb target), smaller icon, a little closer to the corner, so it covers less
+   of the text it floats over. Tablets and desktops keep 56 px. */
+@media (max-width: 600px) {
+  .wa-float { width: 44px; height: 44px; min-height: 0; min-width: 0; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+  .wa-float svg { width: 22px; height: 22px; }
+}

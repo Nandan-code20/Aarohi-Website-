@@ -318,3 +318,8 @@
     needed 369 px and dropped to a second line at 360 px).
   - Footer links: 40 px tap height on touch screens (was 32).
 - Check: no sideways scrolling or page errors on any page at any width; client build OK; server tests 54/54.
+
+## Smaller WhatsApp button on phones (16 Nov 2026) — owner: "make the whatsapp button smaller on phones"
+- Up to 600 px wide: 44 × 44 px (was 56 × 56), icon 22 px (was 28), 12 px from the corner (was 16). Tablets and
+  desktops unchanged. Still a comfortable thumb target; label for screen readers unchanged. client/src/ui.css.
+- Check: measured 44 × 44 at 360/390/600 px and 56 × 56 from 601 px; tapping it opens WhatsApp in a new tab.
