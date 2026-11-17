@@ -1,0 +1,9 @@
+{
+  "name": "aarohi-browser-tests",
+  "private": true,
+  "description": "Browser tests for the Aarohi website. Run: sh tests-e2e/run.sh (see README.md).",
+  "devDependencies": {
+    "axe-core": "4.10.2",
+    "playwright": "1.63.0"
+  }
+}

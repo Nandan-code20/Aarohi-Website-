@@ -5,13 +5,14 @@ Needs: pip install playwright; a Chromium; the server started with `npm start` a
 (e-mail links and SMS codes are read from the server log, as they are printed there until SMTP/SMS are set up).
 Every check is recorded; the run continues after a failure and prints a summary at the end.
 """
-import os, re, json, time, traceback
+import urllib.parse, os, re, json, time, traceback
 from playwright.sync_api import sync_playwright, expect
 
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)   # paths relative to the project
 BASE = os.environ.get('BASE_URL', 'http://localhost:3000/aarohi')
 LOG = os.environ.get('SERVER_LOG', '/tmp/srv.log')
 OUT = os.environ.get('QA_OUT', '/tmp/qa')
-AXE = os.environ.get('AXE_JS', '/home/claude/qa/node_modules/axe-core/axe.min.js')
+AXE = os.environ.get('AXE_JS', os.path.join(HERE, 'node_modules', 'axe-core', 'axe.min.js'))   # npm ci --prefix tests-e2e
 os.makedirs(OUT, exist_ok=True)
 expect.set_options(timeout=15000)
 HOME = re.compile(re.escape(BASE) + r'/?$')   # the home page is …/aarohi (or …/aarohi/)
@@ -28,6 +29,7 @@ def check(area, name):
             except Exception as e:
                 msg = (str(e).splitlines() or [''])[0][:220]
                 results.append((area, name, False, f'{type(e).__name__}: {msg}'))
+            r = results[-1]; print(f"{'ok  ' if r[2] else 'FAIL'} {area} / {name}" + ('' if r[2] else f' — {r[3]}'), flush=True)
         return run
     return deco
 
@@ -78,7 +80,7 @@ def login(pg, email, pw):
 
 # ======================================================================================================
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+    browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_PATH') or None)
     products = json.loads(p.request.new_context().get(BASE + '/api/products').text())['products']
 
     # ---------- 1. every page loads ----------
@@ -286,17 +288,20 @@ with sync_playwright() as p:
     def _():
         pg.goto(BASE + '/product/diya'); expect(pg.get_by_text('No online payment.')).to_be_visible(); expect(pg.locator('.stock')).to_have_text('Available')
     _()
-    @check('Product', 'Visitor without account: Add to enquiry keeps the piece; sending asks to sign up; pieces move into the new account')
+    @check('Product', 'Visitor without account: Add to enquiry keeps the piece; sends with name and phone, no account; saved for the team')
     def _():
         c2, p2 = new_page(browser); p2.goto(BASE + '/product/diya'); p2.get_by_role('button', name='Increase quantity').click()
-        p2.get_by_role('button', name='Add to enquiry').click(); expect(p2.locator('.toast').last).to_contain_text('only when you send it')
+        p2.get_by_role('button', name='Add to enquiry').click(); expect(p2.locator('.toast').last).to_contain_text('No account needed')
         p2.goto(BASE + '/product/laptop-sleeve'); p2.get_by_role('radio', name='13"').click(); p2.get_by_role('button', name='Add to enquiry').click()
         p2.goto(BASE + '/enquiry-list'); expect(p2.locator('.wl-item')).to_have_count(2); expect(p2.locator('.wl-total .total')).to_have_text('₹770')
-        p2.get_by_role('button', name='Send enquiry on WhatsApp').click(); expect(p2).to_have_url(re.compile('/register'))
-        expect(p2.get_by_text('Your pieces stay in the list')).to_be_visible()
-        register(p2, 'Guest Then Member', 'guest2member@example.com', '9877766655')
-        p2.goto(BASE + '/enquiry-list'); expect(p2.locator('.wl-item')).to_have_count(2); expect(p2.locator('.wl-total .total')).to_have_text('₹770')
-        c2.close(); return '2 pieces carried into the new account'
+        p2.get_by_role('button', name='Send enquiry on WhatsApp').click()          # details missing: errors, no WhatsApp tab
+        expect(p2.locator('#g-name-err')).to_be_visible(); expect(p2.locator('#g-name')).to_be_focused(); assert len(c2.pages) == 1
+        p2.locator('#g-name').fill('Guest Visitor'); p2.locator('#g-mobile').fill('9877766655'); p2.locator('#g-consent').check()
+        with c2.expect_page() as popup: p2.get_by_role('button', name='Send enquiry on WhatsApp').click()
+        popup.value.close(); expect(p2.locator('.enquiry-sent')).to_be_visible()
+        text = urllib.parse.unquote(p2.locator('.enquiry-sent a[href*="wa.me"]').first.get_attribute('href'))
+        assert 'Guest Visitor' in text and 'Diya' in text and '₹770' in text and 'Email:' not in text, text[:300]
+        c2.close(); return 'sent without an account; message names the visitor, pieces and total'
     _()
     @check('Product', '"You may also like" and "Recently viewed"')
     def _():
@@ -471,7 +476,8 @@ with sync_playwright() as p:
     def _():
         login(pg, 'admin123@gmail.com', 'admin@123')
         expect(pg.get_by_role('heading', name='Choose your own password')).to_be_visible()
-        pg.get_by_label('Current password').fill('admin@123'); pg.get_by_label('New password').fill('Aarohi2026x')
+        pg.get_by_label('Temporary password', exact=False).fill('admin@123'); pg.get_by_label('New password', exact=True).fill('Aarohi2026x')
+        pg.get_by_label('Type the new password again').fill('Aarohi2026x')
         pg.get_by_role('button', name='Change password').click(); expect(pg.get_by_text('Password changed.')).to_be_visible()
     _()
     @check('Admin', 'New SKU code + new product + variant (auto ID/SKU) → publish → on the home page')
@@ -505,7 +511,7 @@ with sync_playwright() as p:
     @check('Admin', 'Photo upload, description edit show on the site')
     def _():
         pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Thorana')
-        pg.locator('#ph-adminproductsthoranaphoto').set_input_files('/home/claude/aarohi-app/client/public/img/painting-brush.webp')
+        pg.locator('#ph-adminproductsthoranaphoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
         expect(pg.locator('.toast').last).to_contain_text('Photo saved for Thorana')
         sec = pg.locator('section', has=pg.get_by_role('heading', name='Thorana', exact=True))
         sec.get_by_label('Description (product page and catalogue)').fill('Hand-made thorana for the doorway.')
@@ -574,7 +580,8 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Add team member').click(); expect(pg.locator('.toast').last).to_contain_text('temporary password')
         temp = re.findall(r'Temporary password: (\S+)', server_log())[-1]
         c2, p2 = new_page(browser); login(p2, 'priya.editor@example.com', temp)
-        p2.get_by_label('Current password').fill(temp); p2.get_by_label('New password').fill('Editor2026x'); p2.get_by_role('button', name='Change password').click()
+        p2.get_by_label('Temporary password', exact=False).fill(temp); p2.get_by_label('New password', exact=True).fill('Editor2026x')
+        p2.get_by_label('Type the new password again').fill('Editor2026x'); p2.get_by_role('button', name='Change password').click()
         expect(p2.get_by_text('Password changed.')).to_be_visible(); p2.goto(BASE + '/admin')
         expect(p2.get_by_role('tab', name='Products')).to_be_visible(); assert p2.get_by_role('tab', name='Customers').count() == 0 and p2.get_by_role('tab', name='Team').count() == 0
         c2.close()
@@ -711,3 +718,4 @@ passed = sum(1 for r in results if r[2])
 lines = [f'{"PASS" if ok else "FAIL"}  [{area}] {name}' + (f' — {d}' if d else '') for area, name, ok, d in results]
 open(f'{OUT}/report.txt', 'w').write('\n'.join(lines) + f'\n\n{passed}/{len(results)} passed\n')
 print('\n'.join(lines)); print(f'\n{passed}/{len(results)} passed')
+raise SystemExit(0 if passed == len(results) else 1)

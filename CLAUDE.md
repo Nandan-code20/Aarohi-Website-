@@ -13,10 +13,10 @@ cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
 npm run create-admin -- admin123@gmail.com 'admin@123'
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 54 tests, temp DB per file
+npm test                                      # node:test + supertest, 60 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
-Browser checks: `tests-e2e/qa_suite.py` and `responsive_sweep.py` (Python Playwright; contain hard-coded `/home/claude/...` paths — adjust before running).
+Browser checks: `sh tests-e2e/run.sh` (93 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
 
 **Definition of done for every task:** `npm test` passes in `server/`, `npm run build` passes in `client/`,
 tests added/updated, `CHANGELOG.md` updated, one commit with a clear message.

@@ -13,7 +13,7 @@ SIZES = [s for s in [(280, 653, 'fold'), (320, 568, 'small'), (360, 740, 'androi
 PROBE = """() => {
   const W = document.documentElement.clientWidth, out = [];
   if (document.documentElement.scrollWidth > W + 1) out.push('page scrolls sideways: ' + document.documentElement.scrollWidth + 'px');
-  const skip = (e) => e.closest('.table-wrap, .cat-pages, .visually-hidden, .skip, [aria-hidden=true], .hero-photo, .tile .pic');
+  const skip = (e) => e.closest('.table-wrap, .admin-tabs, .cat-pages, .visually-hidden, .skip, [aria-hidden=true], .hero-photo, .tile .pic');
   for (const e of document.querySelectorAll('main *, header *, footer *')) {
     if (!e.offsetParent || skip(e)) continue;
     const r = e.getBoundingClientRect();
@@ -34,11 +34,11 @@ def scroll(pg):
 
 problems = {}
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None)
     # one customer with a wishlist and an enquiry, and the admin, signed in once and reused
     setup = b.new_context(); s = setup.new_page()
     s.goto(BASE + '/register'); s.get_by_label('Full name').fill('Lakshmi Narayanan Venkataraman'); s.get_by_label('E-mail').fill('sweep@example.com')
-    s.get_by_label('Mobile number').fill('9876501234'); s.get_by_label('Password').fill('secret123'); s.get_by_role('checkbox', name=re.compile('privacy policy')).check(); s.get_by_role('button', name='Create account').click()
+    s.get_by_label('Mobile number').fill('9876501234'); s.get_by_label('Password', exact=True).fill('secret123'); s.get_by_role('checkbox', name=re.compile('privacy policy')).check(); s.get_by_role('button', name='Create account').click()
     s.wait_for_url(re.compile('verify'))
     s.goto(BASE + '/verify-email?token=' + re.findall(r'verify-email\?token=([\w-]+)', open(LOG).read())[-1]); s.get_by_role('heading', name='E-mail confirmed').wait_for()
     s.goto(BASE + '/account/verify'); s.get_by_role('button', name='Send me a code').click(); s.get_by_label('6-digit code').wait_for(); s.wait_for_timeout(300); s.get_by_label('6-digit code').fill(re.findall(r'(\d{6}) is your', open(LOG).read())[-1])
@@ -49,9 +49,10 @@ with sync_playwright() as p:
         s.get_by_role('button', name='Add to enquiry').click(); s.locator('.toast').last.wait_for()
     cust = setup.storage_state()
     a = b.new_context(); ap = a.new_page()
-    ap.goto(BASE + '/login'); ap.get_by_label('E-mail').fill('admin123@gmail.com'); ap.get_by_label('Password').fill('admin@123'); ap.get_by_role('button', name='Log in').click()
+    ap.goto(BASE + '/login'); ap.get_by_label('E-mail').fill('admin123@gmail.com'); ap.get_by_label('Password', exact=True).fill('admin@123'); ap.get_by_role('button', name='Log in').click()
     try:
-        ap.get_by_label('Current password').fill('admin@123', timeout=4000); ap.get_by_label('New password').fill('Aarohi2026x'); ap.get_by_role('button', name='Change password').click(); ap.get_by_text('Password changed.').wait_for()
+        ap.get_by_label('Temporary password', exact=False).fill('admin@123', timeout=6000); ap.get_by_label('New password', exact=True).fill('Aarohi2026x')
+        ap.get_by_label('Type the new password again').fill('Aarohi2026x'); ap.get_by_role('button', name='Change password').click(); ap.get_by_text('Password changed.').wait_for()
     except Exception: pass
     admin = a.storage_state()
 
@@ -80,3 +81,4 @@ with sync_playwright() as p:
     b.close()
 json.dump(problems, open(f'{OUT}/problems.json', 'w'), indent=1)
 print(f'{len(SIZES)} sizes × {len(PAGES)} pages + 200% zoom'); print(json.dumps(problems, indent=1) if problems else 'NO PROBLEMS FOUND')
+raise SystemExit(1 if problems else 0)

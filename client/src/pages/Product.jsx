@@ -111,7 +111,7 @@ export default function Product() {
   async function save() {
     if (!guard()) return;
     setBusy('save');
-    try { await addToWishlist(variant.product_code, qty, extra); notify(`Added to your enquiry list: ${product.name}${summary.length ? ' · ' + summary.join(' · ') : ''}${user ? '' : '. You create a free account only when you send it.'}`); }
+    try { await addToWishlist(variant.product_code, qty, extra); notify(`Added to your enquiry list: ${product.name}${summary.length ? ' · ' + summary.join(' · ') : ''}${user ? '' : '. No account needed to send it.'}`); }
     catch (e) { notify(e.message, 'bad'); } finally { setBusy(null); }
   }
 
@@ -230,7 +230,7 @@ export default function Product() {
                 {fb.count > 4 && <Link to="/feedback">All feedback</Link>}
               </section>
             )}
-            {!user && <p className="small soft">Add pieces to your enquiry list now; you create a free account only when you send it. Questions on WhatsApp need no account.</p>}
+            {!user && <p className="small soft">Add pieces to your enquiry list, then send it with your name and phone number. No account needed.</p>}
           </div>
         </div>
       </div>

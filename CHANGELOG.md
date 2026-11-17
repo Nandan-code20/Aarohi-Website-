@@ -413,3 +413,25 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   moving. Found and fixed: Tab left the enquiry side panel (a modal dialog) for the page behind it; focus now loops
   inside (Tab and Shift+Tab, 30 presses each), Esc closes it and focus returns to the enquiry-list button.
 - Files: client/src/admin/Admin.jsx, client/src/components/Layout.jsx.
+
+### 11. Browser tests runnable again and up to date
+- One command: `sh tests-e2e/run.sh` (or `sh tests-e2e/run.sh responsive`) starts a throw-away, freshly seeded server
+  with the test admin on port 3100, runs the checks, and deletes everything afterwards; your `server/data` is untouched.
+  No more hard-coded `/home/claude/...` paths: axe-core and Playwright come from `tests-e2e/package.json`
+  (`npm ci --prefix tests-e2e`), the upload photo from the project. Each check prints as it runs; both scripts exit
+  with 1 when something fails.
+- **Bugs found and fixed** (all from the router 7 update in item 12, which navigates a moment later than before):
+  after creating an account the visitor landed on the home page instead of "Confirm your e-mail and mobile";
+  an admin with a temporary password was not taken to the "Choose your own password" form; Log out and Delete my
+  account on the Account page ended on the login page instead of the home page. Fixed in `pages/Auth.jsx`.
+- The product page still said "you create a free account only when you send it"; now "No account needed".
+- Tests updated for item 10 (a visitor sends an enquiry with name and phone; an empty form shows errors and opens no
+  WhatsApp tab), the new admin first-login form (temporary password + new password twice) and the Show/Hide button.
+- The screen-size sweep found two layout problems, now fixed in `ui.css`: on phones held sideways the enquiry list
+  used two columns, squeezing the pieces and pushing the total panel off the screen (now one column); on 280 px
+  folding phones the long button labels ("Ask about this on WhatsApp", "Send enquiry on WhatsApp") widened the page
+  (they may now wrap). The sweep no longer counts tabs inside the admin's sideways-scrolling tab strip as overflow.
+- Result: qa_suite.py 93/93 passed (`tests-e2e/last-report.txt`); responsive_sweep.py: no problems at 13 sizes ×
+  20 pages + 200% zoom (`tests-e2e/last-responsive.json`).
+- Files: tests-e2e/ (qa_suite.py, responsive_sweep.py, run.sh, package.json, README.md), client/src/pages/Auth.jsx,
+  client/src/pages/Product.jsx, client/src/ui.css, CLAUDE.md.

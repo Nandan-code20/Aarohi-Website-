@@ -622,3 +622,15 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
 .wl-total .guest-details .check-line { align-items: flex-start; gap: 10px; }
 .wl-total .guest-details .check-line input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
 .wl-total .guest-details > .err { font-size: var(--fs-sm); }
+
+/* 17 Nov 2026 (browser sweep, item 11): phones held sideways (≤ 540 px tall, under 800 px wide) got the two-column
+   enquiry list, which squeezed the pieces and pushed the total panel off the screen: one column there. */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 799px) {
+  .wl { grid-template-columns: minmax(0, 1fr); }
+  .wl-total { position: static; }
+}
+/* Folding phones (≤ 340 px): long button labels ("Ask about this on WhatsApp") may wrap instead of widening the page. */
+@media (max-width: 340px) {
+  .btn { white-space: normal; text-align: center; }
+  .wl-total { padding: 20px 16px; }
+}

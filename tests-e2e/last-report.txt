@@ -37,7 +37,7 @@ PASS  [Product] Every variant of every product is reachable through the picker �
 PASS  [Product] Quantity cannot go below 1 or above 999
 PASS  [Product] "Ask about this on WhatsApp" needs no account and names the piece and price
 PASS  [Product] No online payment note and Available / Made to order labels
-PASS  [Product] Visitor without account: Add to enquiry keeps the piece; sending asks to sign up; pieces move into the new account — 2 pieces carried into the new account
+PASS  [Product] Visitor without account: Add to enquiry keeps the piece; sends with name and phone, no account; saved for the team — sent without an account; message names the visitor, pieces and total
 PASS  [Product] "You may also like" and "Recently viewed"
 PASS  [Accounts] Registration shows field errors next to the fields — Enter your full name; Enter a valid e-mail address; Password must be at least 8 characters; Please agree to the privacy policy to create an account
 PASS  [Accounts] Register → e-mail link → SMS code → confirmed
@@ -54,7 +54,7 @@ PASS  [Enquiry] E-mail enquiry builds a mailto link with subject and body
 PASS  [Enquiry] Gift message goes into the enquiry; list can become a bulk request
 PASS  [Enquiry] Enquiries appear under Account with their status
 PASS  [Catalogue] Personal catalogue unlocks at 6 pieces and downloads — Aarohi-Catalogue-Asha.pdf
-PASS  [Corporate] Bulk request: errors next to fields, then sent without an account, admin sees it — AB-UQ62PH
+PASS  [Corporate] Bulk request: errors next to fields, then sent without an account, admin sees it — AB-QPX96U
 PASS  [Accounts] Delete my account removes the login
 PASS  [Feedback] Customer shares feedback; it is not public until approved
 PASS  [Admin] Customer account cannot open admin
@@ -87,9 +87,9 @@ PASS  [Responsive] 320px: no sideways scroll, nav visible, tap targets ≥ 44px
 PASS  [Security] Security headers present; no X-Powered-By
 PASS  [Security] POST without CSRF token is refused; admin API refuses guests
 PASS  [Security] Public API never exposes stock numbers or password hashes
-PASS  [Search engines] Sitemap lists pages and products; product pages carry Google product data — 31 addresses in the sitemap
+PASS  [Search engines] Sitemap lists pages and products; product pages carry Google product data — 32 addresses in the sitemap
 PASS  [Security] Uploads folder does not list files; path tricks rejected — /uploads/ → 404 (no listing), traversal → 404
-PASS  [Performance] Home: load time, transferred size, layout shift — load 0.12s (local), LCP 0.52s, CLS 0.001, ~1993 KB
+PASS  [Performance] Home: load time, transferred size, layout shift — load 0.09s (local), LCP 0.29s, CLS 0.000, ~793 KB
 PASS  [Console] No JavaScript errors on any page
 
 93/93 passed

@@ -43,13 +43,14 @@ export function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  if (user) return <Navigate to={next || (user.role === 'admin' ? '/admin' : '/')} replace />;
+  const sent = useRef(false);   // set when this form logs in, so the redirect below does not override nav() (router 7 navigates a moment later)
+  if (user && !sent.current) return <Navigate to={next || (user.role === 'admin' ? '/admin' : '/')} replace />;
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
     try {
       const r = await api('/auth/login', { method: 'POST', body: form });
-      setUser(r.user);
+      sent.current = true; setUser(r.user);
       nav(r.user.role === 'admin' ? (r.user.must_change_password ? '/account' : next || '/admin') : next || '/', { replace: true });
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -79,14 +80,15 @@ export function Register() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  if (user) return <Navigate to={next || '/'} replace />;
+  const sent = useRef(false);   // as in Login: lets nav() below reach /account/verify after registering
+  if (user && !sent.current) return <Navigate to={next || '/'} replace />;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError(''); setErrors({});
     try {
       const r = await api('/auth/register', { method: 'POST', body: form });
-      setUser(r.user);
+      sent.current = true; setUser(r.user);
       nav(`/account/verify${next ? `?next=${encodeURIComponent(next)}` : ''}`, { replace: true });
     } catch (err) { setErrors(fieldErrors(err)); setError(err.message); } finally { setBusy(false); }
   }
@@ -254,10 +256,11 @@ export function Account() {
   const { user, logout } = useApp();
   const nav = useNavigate();
   const [enquiries, setEnquiries] = useState(null);
+  const leaving = useRef(false);   // logged out or deleted here: go home, not to the login page
   useEffect(() => { if (user && user.role === 'customer') api('/enquiries').then((r) => setEnquiries(r.enquiries)).catch(() => setEnquiries([])); }, [user]);
   if (user === undefined) return <div className="wrap page-head"><p className="soft">Loading…</p></div>;
-  if (!user) return <Navigate to="/login?next=/account" replace />;
-  const out = async () => { await logout(); nav('/'); };
+  if (!user) return <Navigate to={leaving.current ? '/' : '/login?next=/account'} replace />;
+  const out = async () => { leaving.current = true; await logout(); nav('/'); };
 
   return (
     <div className="wrap">
@@ -289,13 +292,13 @@ export function Account() {
         </section>
       )}
       <section style={{ marginBottom: 24 }}><ChangePassword forced={user.must_change_password} /></section>
-      {user.role === 'customer' && <DeleteAccount />}
+      {user.role === 'customer' && <DeleteAccount onDeleted={() => { leaving.current = true; }} />}
     </div>
   );
 }
 
 // Delete my account (privacy right): asks for the password, then removes personal details.
-function DeleteAccount() {
+function DeleteAccount({ onDeleted }) {
   const { setUser } = useApp();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
@@ -303,7 +306,7 @@ function DeleteAccount() {
   const [err, setErr] = useState('');
   async function del(e) {
     e.preventDefault(); setErr('');
-    try { await api('/auth/delete-account', { method: 'POST', body: { password: pw } }); setUser(null); nav('/', { replace: true }); }
+    try { await api('/auth/delete-account', { method: 'POST', body: { password: pw } }); onDeleted(); setUser(null); nav('/', { replace: true }); }
     catch (x) { setErr(x.message); }
   }
   return (
