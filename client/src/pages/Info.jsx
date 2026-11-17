@@ -102,10 +102,11 @@ export function Privacy() {
         <p>Aarohi is the handmade collection of {ORG.name}, {addressLine()}. This website lets you see Aarohi pieces and send enquiries; nothing is sold or paid for on it. For our wider work, see the privacy policy on <a href="https://www.dsfindia.org/">www.dsfindia.org</a>.</p>
 
         <h2>Browsing without an account</h2>
-        <p>You can look at the whole collection and download the catalogues without giving this website any personal information. If you ask about a piece on WhatsApp, we see your WhatsApp name and number, as with any WhatsApp message. You need a free account only to keep an enquiry list, send enquiries from it and see your past enquiries.</p>
+        <p>You can look at the whole collection and download the catalogues without giving this website any personal information. If you ask about a piece on WhatsApp, we see your WhatsApp name and number, as with any WhatsApp message. You do not need an account to send an enquiry. A free account keeps your enquiry list between visits and shows your past enquiries.</p>
 
         <h2>What we collect</h2>
         <p><strong>When you create an account:</strong> your full name, e-mail address, mobile number and a password. The password is stored only in scrambled form; nobody at Aarohi can read it.</p>
+        <p><strong>When you send an enquiry without an account:</strong> your name, phone number, the e-mail address if you give one, the pieces you chose with their prices at that time, and any note you add. We use them only to reply to your enquiry.</p>
         <p><strong>When you use your account:</strong> the pieces in your enquiry list and the enquiries you send, with the prices at that time.</p>
         <p><strong>When you send a bulk or corporate request:</strong> your name, organisation, e-mail, mobile number and what you write in the form.</p>
         <p><strong>When you send a custom order request:</strong> your name, phone number, e-mail, what you would like made (size, colours, fabric, quantity, date, budget, notes) and, if you add one, a reference picture. We remove the photo data (such as location) from the picture when we receive it. Only the Aarohi team can see it; it is never shown on the website. It is also e-mailed to the team so they can reply.</p>
@@ -114,7 +115,7 @@ export function Privacy() {
         <p>We do not collect your age, occupation, postal address or any payment details on this website.</p>
 
         <h2>Your consent</h2>
-        <p>We use your details only after you agree, by ticking the box when you create an account, send a bulk or custom order request or share feedback{ga.id ? ', and for analytics by pressing “Accept”' : ''}. Accounts are for people aged 18 or over. You can withdraw your consent at any time by deleting your account (see “Your rights”); this does not affect what was done before.</p>
+        <p>We use your details only after you agree, by ticking the box when you create an account, send an enquiry without an account, send a bulk or custom order request or share feedback{ga.id ? ', and for analytics by pressing “Accept”' : ''}. Accounts are for people aged 18 or over. You can withdraw your consent at any time by deleting your account (see “Your rights”); this does not affect what was done before.</p>
 
         <h2>How we use your information</h2>
         <p>Only to: reply to your enquiries and requests and agree availability, price and delivery with you; confirm your mobile number with a one-time code and, if you choose, your e-mail address; let you log in and reset your password; send you a receipt for each enquiry; show the feedback you chose to share; keep a record of enquiries; and keep the website secure and working. We do not send newsletters, promotions or donation appeals from this website, and we do not sell your information.</p>

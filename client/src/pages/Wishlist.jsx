@@ -5,6 +5,7 @@ import { rupees } from '../api.js';
 import { isVerified, useApp } from '../state.jsx';
 import { Photo, Qty } from '../components/bits.jsx';
 import { sendEnquiry } from './enquire.js';
+import { Field } from '../components/Field.jsx';
 import CatalogueViewer from '../catalogue/CatalogueViewer.jsx';
 import { personalCatalogueSpec, UNLOCK_PIECES } from '../catalogue/catalogue.js';
 
@@ -20,6 +21,12 @@ export default function Wishlist() {
   useEffect(() => { if (sent && sentRef.current) { sentRef.current.scrollIntoView({ block: 'center' }); sentRef.current.focus(); } }, [sent]);
   const [cat_, setCatalogue] = useState(null);
   const [message, setMessage] = useState('');
+  // Enquiry without an account (owner, 17 Nov 2026): name + phone (+ optional e-mail) instead of registering.
+  // Also used by a logged-in visitor whose mobile number is not confirmed yet (their details are filled in).
+  const [who, setWho] = useState({ name: '', mobile: '', email: '', consent: false, website: '' });
+  const [errors, setErrors] = useState({});
+  useEffect(() => { if (user) setWho((w) => ({ ...w, name: w.name || user.full_name || '', mobile: w.mobile || user.mobile || '', email: w.email || user.email || '' })); }, [user]);
+  useEffect(() => { if (from && from.details) setTimeout(() => document.getElementById('g-name')?.focus(), 50); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // many pieces? turn the list into a bulk / corporate quote request
   const toBulk = () => nav('/corporate-orders', { state: { products: wishlist.filter((i) => i.available).map((i) => `${i.description} × ${i.quantity}`).join('; '),
     quantity: wishlist.filter((i) => i.available).reduce((s, i) => s + i.quantity, 0) } });
@@ -30,12 +37,31 @@ export default function Wishlist() {
   const total = available.reduce((s, i) => s + i.line_total, 0);
   const pieces = available.reduce((s, i) => s + i.quantity, 0);
 
+  const guestMode = !user || !isVerified(user);
+  const setW = (k) => (e) => setWho({ ...who, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   async function enquire(channel) {
-    if (!user) { nav('/register?next=/enquiry-list', { state: { reason: 'Create a free account to send your enquiry list. Your pieces stay in the list.' } }); return; }
-    if (!isVerified(user)) { nav('/account/verify?next=/enquiry-list'); return; }
-    setBusy(channel);
-    try { setSent(await sendEnquiry(channel, { source: 'wishlist', ...(message.trim() ? { message: message.trim() } : {}) })); }
-    catch (e) { notify(e.message, 'bad'); } finally { setBusy(null); }
+    const note = message.trim() ? { message: message.trim() } : {};
+    if (guestMode) {   // check the required details first, so no empty WhatsApp tab opens and closes (the server checks again)
+      const fe = {};
+      if (who.name.trim().length < 2) fe.name = 'Enter your name';
+      if (!who.mobile.trim()) fe.mobile = 'Enter your phone number';
+      if (!who.consent) fe.consent = 'Please agree to the privacy policy so we can reply';
+      if (Object.keys(fe).length) { setErrors(fe); document.getElementById(fe.name ? 'g-name' : fe.mobile ? 'g-mobile' : 'g-consent')?.focus(); return; }
+    }
+    setBusy(channel); setErrors({});
+    try {
+      if (!guestMode) setSent(await sendEnquiry(channel, { source: 'wishlist', ...note }));
+      else {
+        const items = user ? [] : available.map((i) => ({ product_code: i.variant.product_code, quantity: i.quantity, choices: i.choices || {} }));
+        setSent(await sendEnquiry(channel, { ...(user ? { source: 'wishlist' } : { items }), name: who.name, mobile: who.mobile, email: who.email,
+          consent: who.consent, website: who.website, ...note }, { guest: true }));
+      }
+    } catch (e) {
+      const fe = {}; for (const x of (e.body && e.body.fields) || []) if (!fe[x.field]) fe[x.field] = x.message;
+      setErrors(fe); notify(e.message, 'bad');
+      const first = ['name', 'mobile', 'email', 'consent'].find((k) => fe[k]);
+      if (first) document.getElementById(first === 'consent' ? 'g-consent' : 'g-' + first)?.focus();
+    } finally { setBusy(null); }
   }
   const update = (fn) => fn.catch((e) => notify(e.message, 'bad'));
 
@@ -82,8 +108,19 @@ export default function Wishlist() {
             <h2 id="total-title" style={{ fontSize: '1.375rem' }}>Estimated total</h2>
             <div className="total" aria-live="polite">{rupees(total)}</div>
             <p className="small">The message lists each piece as quantity × price. We confirm availability, the final amount and delivery before you pay.</p>
-            {!user && <p className="small">To send it, you will create a free account (name, e-mail, mobile). Your pieces stay in the list.</p>}
-            {user && !isVerified(user) && <p className="small">Before sending, <Link to="/account/verify?next=/enquiry-list" style={{ color: 'inherit' }}>confirm your mobile number</Link> with a one-time code.</p>}
+            {guestMode && (
+              <fieldset className="guest-details">
+                <legend>Your details, so we can reply</legend>
+                {!user && <p className="small">No account needed. <Link to="/login?next=/enquiry-list" style={{ color: 'inherit' }}>Log in</Link> instead to keep your list and see past enquiries.</p>}
+                <Field id="g-name" label="Your name" autoComplete="name" value={who.name} onChange={setW('name')} error={errors.name} />
+                <Field id="g-mobile" label="Phone (WhatsApp if you have it)" type="tel" autoComplete="tel" inputMode="tel" value={who.mobile} onChange={setW('mobile')} error={errors.mobile} />
+                <Field id="g-email" label="E-mail (optional, for a copy)" type="email" autoComplete="email" value={who.email} onChange={setW('email')} error={errors.email} />
+                <div className="hp" aria-hidden="true"><label htmlFor="g-website">Website</label><input id="g-website" tabIndex={-1} autoComplete="off" value={who.website} onChange={setW('website')} /></div>
+                <label className="check-line small"><input type="checkbox" id="g-consent" checked={who.consent} onChange={setW('consent')} aria-invalid={errors.consent ? 'true' : undefined} />
+                  <span>I agree that Aarohi may use these details to reply to my enquiry, as described in the <Link to="/privacy" style={{ color: 'inherit' }}>privacy policy</Link>.</span></label>
+                {errors.consent && <span className="err">{errors.consent}</span>}
+              </fieldset>
+            )}
             <div className="field">
               <label htmlFor="enq-msg" className="small" style={{ color: 'inherit' }}>Message for the team (optional)</label>
               <textarea id="enq-msg" rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. gift wrap, a note for the recipient, the date you need it" />

@@ -240,7 +240,7 @@ async function route(method, path, body = {}) {
     const ref = 'AR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
     const out = ['Hello Aarohi, I would like to enquire about:', ''];
     priced.forEach((l, i) => { out.push(`${i + 1}. ${l.description} (${l.sku})`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
-    out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${u.full_name}`, `Email: ${u.email}`, `Mobile: ${u.mobile}`, `Reference: ${ref}`);
+    out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${u.full_name}`, ...(u.email ? [`Email: ${u.email}`] : []), `Mobile: ${u.mobile}`, `Reference: ${ref}`);
     if (body.message) out.push('', `Note: ${body.message}`);
     const text = out.join('\n');
     S.enquiries.unshift({ reference: ref, user: u.id, channel: body.channel, status: 'New', customer_name: u.full_name, customer_email: u.email, customer_mobile: u.mobile, estimated_total: total, created_at: now(), lines: priced });
@@ -255,6 +255,23 @@ async function route(method, path, body = {}) {
     need(); return { enquiries: S.enquiries.filter((e) => e.user === S.me) };
   }
 
+  // enquiry without an account (preview): same checks as the server (name, phone, consent, live pieces, prices from data)
+  if (p === '/enquiries/guest' && method === 'POST') {
+    if (body.website) return { reference: 'AR-OK' };
+    const fields = [];
+    if (!body.name || body.name.trim().length < 2) fields.push({ field: 'name', message: 'Enter your name' });
+    const mobile = normaliseMobile(body.mobile); if (!mobile) fields.push({ field: 'mobile', message: 'Enter a valid phone number (10 digits, or +country code).' });
+    if (body.email && !emailOk(body.email)) fields.push({ field: 'email', message: 'Enter a valid e-mail address' });
+    if (body.consent !== true) fields.push({ field: 'consent', message: 'Please agree to the privacy policy so we can reply' });
+    if (fields.length) err(400, 'VALIDATION', fields[0].message, fields);
+    const saved = S.me;   // reuse the account enquiry logic with a temporary sender
+    const tmp = { id: -1, full_name: body.name.trim(), email: body.email || '', mobile, mobile_verified: true, email_verified: true, role: 'customer' };
+    const fromList = body.source === 'wishlist' && saved;   // a logged-in visitor without a confirmed mobile: their saved list
+    const borrowed = fromList ? S.wishlist.filter((w) => w.user === saved).map((w) => ({ ...w, user: tmp.id })) : [];
+    S.users.push(tmp); S.wishlist.push(...borrowed); S.me = tmp.id;
+    try { return await route('POST', '/enquiries', fromList ? { channel: body.channel, source: 'wishlist', message: body.message } : { channel: body.channel, items: body.items || [], message: body.message }); }
+    finally { S.me = saved; S.users = S.users.filter((u) => u !== tmp); S.wishlist = S.wishlist.filter((w) => !borrowed.includes(w)); }
+  }
   if (p === '/bulk-enquiries' && method === 'POST') {
     const fields = [];
     if (!body.contact_name || body.contact_name.trim().length < 2) fields.push({ field: 'contact_name', message: 'Enter your name' });

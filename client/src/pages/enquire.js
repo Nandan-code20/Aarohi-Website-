@@ -6,10 +6,11 @@ import { track } from '../lib/analytics.js';
 // If the browser still blocks it, the enquiry list shows an "Open WhatsApp" button (a plain link always works).
 // The claude.ai preview runs in a frame that may not open windows or leave the page, so there only that button is used.
 const PREVIEW = !!import.meta.env.VITE_PREVIEW;
-export async function sendEnquiry(channel, body) {
+// guest = true: sent without an account (name + phone in `body`, POST /enquiries/guest).
+export async function sendEnquiry(channel, body, { guest = false } = {}) {
   const win = channel === 'whatsapp' && !PREVIEW ? window.open('', '_blank') : null;
   try {
-    const r = await api('/enquiries', { method: 'POST', body: { channel, ...body } });
+    const r = await api(guest ? '/enquiries/guest' : '/enquiries', { method: 'POST', body: { channel, ...body } });
     // analytics (only with consent): how it was sent, number of lines and the estimated value — nothing personal
     track('enquiry_submit', { method: channel, items: r.lines ? r.lines.length : 0, value: r.estimated_total, currency: 'INR' });
     if (channel === 'whatsapp') track('whatsapp_click', { link_location: 'enquiry' });

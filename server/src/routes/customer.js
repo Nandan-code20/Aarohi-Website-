@@ -9,6 +9,7 @@ const cat = require('../lib/catalogue');
 const { rupees } = require('../lib/text');
 const mailer = require('../lib/mailer');
 const { requireLogin } = require('../middleware/auth');
+const { normaliseMobile } = require('../lib/text');
 
 const ENQUIRY_STATUSES = ['New', 'Contacted', 'Confirmed', 'Completed', 'Cancelled'];
 
@@ -68,12 +69,73 @@ function reference() {
 function messageText(lines, user, ref, total, message) {
   const out = ['Hello Aarohi, I would like to enquire about:', ''];
   lines.forEach((l, i) => { out.push(`${i + 1}. ${l.description} (${l.sku})`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
-  out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${user.full_name}`, `Email: ${user.email}`);
+  out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${user.full_name}`);
+  if (user.email) out.push(`Email: ${user.email}`);
   if (user.mobile) out.push(`Mobile: ${user.mobile}`);
   out.push(`Reference: ${ref}`);
   if (message) out.push('', `Note: ${message}`);
   return out.join('\n');
 }
+
+// The pieces of an enquiry, checked against the live catalogue (prices always come from the database, never from
+// the browser). Returns { lines } or { status, error }.
+function linesFrom(items) {
+  const lines = [];
+  for (const it of items) {
+    const v = liveVariant(it.product_code);
+    if (!isLive(v)) return { status: 404, error: { error: 'NOT_FOUND', message: `${it.product_code} is no longer available.` } };
+    const c = choicesNote(v, it.choices);
+    if (c.error) return { status: 400, error: { error: 'CHOICE_REQUIRED', message: c.error } };
+    lines.push({ v, quantity: it.quantity, note: c.note });
+  }
+  return { lines };
+}
+const wishlistLines = (userId) => wishlistFor(userId).filter((i) => i.available)
+  .map((i) => ({ v: liveVariant(i.variant.product_code), quantity: i.quantity, note: i.note }));
+
+// Saves the enquiry, e-mails a receipt (when there is an e-mail address) and the team, and answers with the
+// WhatsApp / e-mail links that carry the message. Shared by account enquiries and enquiries without an account.
+function saveEnquiry(res, { actor, userId, who, channel, message, lines }) {
+  if (!lines.length) return res.status(400).json({ error: 'EMPTY', message: 'Add at least one available item first.' });
+  const priced = lines.map(({ v, quantity, note }) => ({ variant_id: v.id, product_code: v.product_code, sku: v.sku,
+    description: describe(v, note), quantity, unit_price: v.price, line_total: v.price * quantity }));
+  const total = priced.reduce((s, l) => s + l.line_total, 0);
+  const ref = reference();
+  const text = messageText(priced, who, ref, total, message);
+  const d = db.get();
+  d.transaction(() => {
+    const info = d.prepare(`INSERT INTO enquiries (reference,user_id,channel,customer_name,customer_email,customer_mobile,message,estimated_total) VALUES (?,?,?,?,?,?,?,?)`)
+      .run(ref, userId || null, channel, who.full_name, who.email || null, who.mobile || null, message || null, total);
+    const ins = d.prepare(`INSERT INTO enquiry_lines (enquiry_id,variant_id,product_code,sku,description,quantity,unit_price,line_total) VALUES (?,?,?,?,?,?,?,?)`);
+    for (const l of priced) ins.run(info.lastInsertRowid, l.variant_id, l.product_code, l.sku, l.description, l.quantity, l.unit_price, l.line_total);
+  })();
+  audit.log(actor || null, 'enquiry', ref, 'create', { total: [null, total], channel: [null, channel], account: [null, userId ? 'yes' : 'no'] });
+  // receipt for the customer (if they gave an e-mail), alert for the team (printed to the server log until SMTP is set up)
+  if (who.email) {
+    mailer.send({ to: who.email, subject: `We received your Aarohi enquiry ${ref}`,
+      text: `Hello ${who.full_name},\n\nThank you. We received your enquiry ${ref} and will reply to confirm availability, the final amount and delivery.\nThere is nothing to pay online.\n\n${text}\n\nAarohi — Dream School Foundation\nWhatsApp +${config.contact.whatsapp} · ${config.contact.email}` }).catch((e) => console.error('receipt mail failed', e.message));
+  }
+  mailer.send({ to: config.notifyEmail, subject: `New enquiry ${ref} — ${who.full_name}${userId ? '' : ' (no account)'} — ${rupees(total)}`, text })
+    .catch((e) => console.error('team mail failed', e.message));
+  return res.status(201).json({ reference: ref, estimated_total: total, lines: priced.map(({ variant_id, ...l }) => l), text,
+    whatsapp_url: `https://wa.me/${config.contact.whatsapp}?text=${encodeURIComponent(text)}`,
+    email_url: `mailto:${config.contact.email}?subject=${encodeURIComponent(`Aarohi enquiry ${ref}`)}&body=${encodeURIComponent(text)}` });
+}
+
+// Enquiry WITHOUT an account (owner, 17 Nov 2026): name + phone (+ optional e-mail for a copy) and consent.
+// WhatsApp shows the team who is writing, so no SMS code is needed. A logged-in visitor may use it too (their
+// account's enquiry list is used, and the enquiry is linked to the account).
+const guestIn = z.object({
+  channel: z.enum(['whatsapp', 'email']),
+  source: z.enum(['wishlist', 'items']).default('items'),
+  items: z.array(lineIn).max(100).default([]),
+  name: z.string().trim().min(2, 'Enter your name').max(100),
+  mobile: z.string().min(1, 'Enter your phone number'),
+  email: z.string().trim().toLowerCase().email('Enter a valid e-mail address').max(200).optional().or(z.literal('')).default(''),
+  message: z.string().trim().max(500).optional(),
+  consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to the privacy policy so we can reply' }) }),
+  website: z.string().max(0).optional(),     // honeypot: real visitors never fill this hidden field
+});
 
 module.exports = function customerRoutes(limits) {
   const r = express.Router();
@@ -126,41 +188,27 @@ module.exports = function customerRoutes(limits) {
         need_email: needEmail, need_mobile: needMobile,
         email_verified: !!u.email_verified_at, mobile_verified: !!u.mobile_verified_at });
     }
-    let lines = [];
-    if (p.data.source === 'wishlist') {
-      lines = wishlistFor(u.id).filter((i) => i.available).map((i) => ({ v: liveVariant(i.variant.product_code), quantity: i.quantity, note: i.note }));
-    } else {
-      for (const it of p.data.items) {
-        const v = liveVariant(it.product_code);
-        if (!isLive(v)) return res.status(404).json({ error: 'NOT_FOUND', message: `${it.product_code} is no longer available.` });
-        const c = choicesNote(v, it.choices);
-        if (c.error) return res.status(400).json({ error: 'CHOICE_REQUIRED', message: c.error });
-        lines.push({ v, quantity: it.quantity, note: c.note });
-      }
-    }
-    if (!lines.length) return res.status(400).json({ error: 'EMPTY', message: 'Add at least one available item first.' });
+    const got = p.data.source === 'wishlist' ? { lines: wishlistLines(u.id) } : linesFrom(p.data.items);
+    if (got.error) return res.status(got.status).json(got.error);
+    saveEnquiry(res, { actor: u, userId: u.id, who: { full_name: u.full_name, email: u.email, mobile: u.mobile },
+      channel: p.data.channel, message: p.data.message, lines: got.lines });
+  });
 
-    const priced = lines.map(({ v, quantity, note }) => ({ variant_id: v.id, product_code: v.product_code, sku: v.sku,
-      description: describe(v, note), quantity, unit_price: v.price, line_total: v.price * quantity }));
-    const total = priced.reduce((s, l) => s + l.line_total, 0);
-    const ref = reference();
-    const text = messageText(priced, u, ref, total, p.data.message);
-    const d = db.get();
-    d.transaction(() => {
-      const info = d.prepare(`INSERT INTO enquiries (reference,user_id,channel,customer_name,customer_email,customer_mobile,message,estimated_total) VALUES (?,?,?,?,?,?,?,?)`)
-        .run(ref, u.id, p.data.channel, u.full_name, u.email, u.mobile, p.data.message || null, total);
-      const ins = d.prepare(`INSERT INTO enquiry_lines (enquiry_id,variant_id,product_code,sku,description,quantity,unit_price,line_total) VALUES (?,?,?,?,?,?,?,?)`);
-      for (const l of priced) ins.run(info.lastInsertRowid, l.variant_id, l.product_code, l.sku, l.description, l.quantity, l.unit_price, l.line_total);
-    })();
-    audit.log(u, 'enquiry', ref, 'create', { total: [null, total], channel: [null, p.data.channel] });
-    // receipt for the customer, alert for the team (printed to the server log until SMTP is set up)
-    mailer.send({ to: u.email, subject: `We received your Aarohi enquiry ${ref}`,
-      text: `Hello ${u.full_name},\n\nThank you. We received your enquiry ${ref} and will reply to confirm availability, the final amount and delivery.\nThere is nothing to pay online.\n\n${text}\n\nAarohi — Dream School Foundation\nWhatsApp +${config.contact.whatsapp} · ${config.contact.email}` }).catch((e) => console.error('receipt mail failed', e.message));
-    mailer.send({ to: config.notifyEmail, subject: `New enquiry ${ref} — ${u.full_name} — ${rupees(total)}`, text })
-      .catch((e) => console.error('team mail failed', e.message));
-    res.status(201).json({ reference: ref, estimated_total: total, lines: priced.map(({ variant_id, ...l }) => l), text,
-      whatsapp_url: `https://wa.me/${config.contact.whatsapp}?text=${encodeURIComponent(text)}`,
-      email_url: `mailto:${config.contact.email}?subject=${encodeURIComponent(`Aarohi enquiry ${ref}`)}&body=${encodeURIComponent(text)}` });
+  r.post('/enquiries/guest', limits.enquiry, (req, res) => {
+    const p = guestIn.safeParse(req.body || {});
+    if (!p.success) {
+      const i = p.error.issues;
+      if (i.some((x) => x.path[0] === 'website')) return res.status(201).json({ reference: 'AR-OK' });   // quietly drop bots
+      return res.status(400).json({ error: 'VALIDATION', message: i[0].message, fields: i.map((x) => ({ field: x.path.join('.'), message: x.message })) });
+    }
+    const b = p.data;
+    const mobile = normaliseMobile(b.mobile);
+    if (!mobile) return res.status(400).json({ error: 'VALIDATION', message: 'Enter a valid phone number.', fields: [{ field: 'mobile', message: 'Enter a valid phone number (10 digits, or +country code).' }] });
+    const u = req.user && req.user.role === 'customer' ? req.user : null;
+    const got = b.source === 'wishlist' && u ? { lines: wishlistLines(u.id) } : linesFrom(b.items);
+    if (got.error) return res.status(got.status).json(got.error);
+    return saveEnquiry(res, { actor: u, userId: u ? u.id : null, who: { full_name: b.name, email: b.email || null, mobile },
+      channel: b.channel, message: b.message, lines: got.lines });
   });
 
   r.get('/enquiries', requireLogin, (req, res) => {

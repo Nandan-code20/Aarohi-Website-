@@ -614,3 +614,11 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
   .hero-visual .show-controls button { width: 40px; height: 40px; font-size: 1rem; background: rgba(255, 255, 255, .9); }
   .hero-stat { display: none; }
 }
+/* Enquiry without an account: the name / phone / e-mail form inside the coloured total panel (17 Nov 2026) */
+.wl-total .guest-details { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
+.wl-total .guest-details legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+.wl-total .guest-details .field label, .wl-total .guest-details .help { color: var(--field-ink) !important; }
+.wl-total .guest-details .err { color: #ffd9d2; }
+.wl-total .guest-details .check-line { align-items: flex-start; gap: 10px; }
+.wl-total .guest-details .check-line input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+.wl-total .guest-details > .err { font-size: var(--fs-sm); }

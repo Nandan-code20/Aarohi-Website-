@@ -1,5 +1,11 @@
 # Decisions log (latest first)
 
+## Enquiries without an account (17 Nov 2026) — owner: "10-14" (recommendation 10)
+- Replaces "Registration itself is kept" (2 Nov 2026) for enquiries: anyone can send an enquiry with name + phone
+  (+ optional e-mail) and consent; no SMS code (WhatsApp shows the team who is writing). Accounts stay optional, for
+  keeping the list, past enquiries and the personal catalogue. Account enquiries still follow ENQUIRY_VERIFICATION.
+- Also approved: the duplicate photo gallery on the home page removed (recommendation 14).
+
 ## Quiet pass REVERTED (6 Nov 2026) — owner: "Go back to the earlier look completely."
 The look stays as it was before the quiet pass. Do not apply the design review's changes without asking again.
 

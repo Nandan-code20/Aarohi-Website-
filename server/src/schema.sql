@@ -127,11 +127,11 @@ CREATE TABLE IF NOT EXISTS wishlist_items (
 CREATE TABLE IF NOT EXISTS enquiries (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   reference     TEXT NOT NULL UNIQUE,
-  user_id       INTEGER NOT NULL REFERENCES users(id),
+  user_id       INTEGER REFERENCES users(id),        -- null = sent without an account (since 17 Nov 2026)
   channel       TEXT NOT NULL CHECK (channel IN ('whatsapp','email')),
   status        TEXT NOT NULL DEFAULT 'New',
   customer_name TEXT NOT NULL,
-  customer_email TEXT NOT NULL,
+  customer_email TEXT,                              -- optional when sent without an account
   customer_mobile TEXT,
   message       TEXT,
   estimated_total INTEGER NOT NULL,

@@ -368,3 +368,22 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 ### 14. Duplicate photo gallery removed from the home page
 - "A Closer Look at the Craft" repeated the photographs of the full collection just above it. Removed (Home.jsx,
   content/home.js); every other section unchanged. Home page about 1,000 px shorter on desktop. No errors.
+
+### 10. Enquiries without an account (owner approved, changing the 2 Nov 2026 rule)
+- Server: POST /api/enquiries/guest — name, phone, optional e-mail, privacy consent, hidden spam trap; the pieces are
+  checked against the live catalogue and priced from the database (never from the browser); same message, reference,
+  WhatsApp/e-mail links as account enquiries; team alert marked "(no account)"; receipt only when an e-mail is given.
+  A logged-in visitor with an unconfirmed mobile can use it too (their saved list; linked to their account).
+  Account enquiries are unchanged (still need the confirmed mobile, ENQUIRY_VERIFICATION).
+- Database: enquiries.user_id and customer_email may be empty; existing databases are rebuilt once on start, keeping
+  every enquiry and its lines (tested on a copy of the local database and on an old-style test database).
+- Website: the enquiry list asks visitors without an account (or with an unconfirmed mobile) for name, phone and
+  optional e-mail inside the total panel, instead of sending them to register; the side panel takes them there with
+  the cursor in the name box; required details are checked before WhatsApp opens. FAQ "Do I need an account?",
+  home "How an enquiry works" and the privacy policy (what is collected, consent; last updated 17 November 2026)
+  updated. Preview build: same behaviour.
+- Code: enquiry saving shared by both routes (server/src/routes/customer.js); client/src/pages/Wishlist.jsx,
+  enquire.js, components/Layout.jsx, content/site.js, pages/Info.jsx, pages/Home.jsx, ui.css, demo/api-demo.js;
+  server/src/schema.sql, server/src/db.js.
+- Check: server tests 60/60 (5 new in test/guest.test.js); browser at 390 and 1280 px, real site and preview: side
+  panel → form with focus, empty details → messages and focus, filled → saved, WhatsApp opens with Aarohi's number.

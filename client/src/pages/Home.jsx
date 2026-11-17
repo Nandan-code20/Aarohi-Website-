@@ -150,7 +150,7 @@ export default function Home() {
           <div className="how-text">
             <motion.h2 id="how-title" {...reveal(0)}>How an enquiry works</motion.h2>
             <ol className="how-steps">
-              <motion.li {...reveal(1)}><strong>Add pieces to your enquiry list</strong><p>Choose the size, design and quantity of each piece. No account needed until you send it.</p></motion.li>
+              <motion.li {...reveal(1)}><strong>Add pieces to your enquiry list</strong><p>Choose the size, design and quantity of each piece. No account needed: just your name and phone number.</p></motion.li>
               <motion.li {...reveal(2)}><strong>Send it with the prices</strong><p>WhatsApp or your e-mail opens with every piece, its price and an estimated total, written for you. Nothing is paid online.</p></motion.li>
               <motion.li {...reveal(3)}><strong>We confirm with you</strong><p>The Aarohi team confirms availability, the final amount and delivery. You pay only after that. <Link to="/how-ordering-works">How ordering works</Link></p></motion.li>
             </ol>

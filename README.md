@@ -71,7 +71,7 @@ All POST/PATCH requests need the header `X-CSRF-Token` with the value of the `aa
 
 Public: `GET /api/products`, `GET /api/products/:slug`, `GET /api/config`, `GET /api/health`, `GET /api/instagram`, `POST /api/bulk-enquiries`, `GET /api/custom-orders/options`, `POST /api/custom-orders`
 
-Customer: `GET|POST /api/wishlist`, `PATCH|DELETE /api/wishlist/:id`, `GET|POST /api/enquiries`
+Customer: `GET|POST /api/wishlist`, `PATCH|DELETE /api/wishlist/:id`, `GET|POST /api/enquiries`; without an account: `POST /api/enquiries/guest`
 
 Auth: `GET /api/auth/me`, `POST /api/auth/register`, `/login`, `/logout`, `/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password`, `/change-password`, `/mobile/send-otp`, `/mobile/verify`
 

@@ -27,7 +27,7 @@ export const ORG = {
 export const FAQ = [
   { q: 'Do I pay on the website?', a: 'No. Nothing is paid online. You send an enquiry, and the Aarohi team confirms availability, the final amount and delivery with you before you pay.' },
   { q: 'How do I enquire?', a: 'Add the pieces you like to your enquiry list, then send it on WhatsApp or by e-mail. The message lists every piece with its price and an estimated total. You can also ask a quick question about any piece on WhatsApp from its page.' },
-  { q: 'Why do I need an account?', a: 'Your enquiry list and past enquiries are kept in your account, and you can download your own catalogue of the pieces you chose. We confirm your mobile number with a one-time code so we can reply to you.' },
+  { q: 'Do I need an account?', a: 'No. To send an enquiry, give your name and phone number (and an e-mail address if you would like a copy). With a free account your enquiry list is kept between visits, you can see your past enquiries, and you can download your own catalogue of the pieces you chose.' },   // since 17 Nov 2026: enquiries without an account
   { q: 'How soon will you reply?', a: null },
   { q: 'How do I pay after you confirm?', a: null },          // UPI / bank transfer / cash? advance? GST invoice?
   { q: 'Where do you deliver, and what does it cost?', a: null },
@@ -48,5 +48,5 @@ export const BULK = {
 };
 
 // Privacy policy and terms: draft written from what the website actually does. Have DSF approve them.
-export const LEGAL = { lastUpdated: '5 November 2026', approved: false, retention: null /* e.g. '3 years after your last enquiry' */,
+export const LEGAL = { lastUpdated: '17 November 2026', approved: false, retention: null /* e.g. '3 years after your last enquiry' */,
   basedOn: 'Adapted for Aarohi from the privacy policy and terms of www.dsfindia.org' };
