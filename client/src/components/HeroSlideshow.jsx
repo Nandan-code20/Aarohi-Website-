@@ -12,6 +12,8 @@ const EVERY = 5500;                   // ms per slide
 export default function HeroSlideshow({ products, fallback }) {
   const slides = (products || []).filter((p) => p.featured > 0 && p.photo).sort((a, b) => a.featured - b.featured);
   const reduce = useReducedMotion();
+  // phones: no slow zoom on each photo (a large image scaling for 6 s is heavy work for low-end phones)
+  const small = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [paused, setPaused] = useState(false);
@@ -27,6 +29,9 @@ export default function HeroSlideshow({ products, fallback }) {
     return () => clearTimeout(t);
   }, [auto, i, n]);
 
+  // While the products are not known yet, an empty panel of the same size (no stand-in photo that would then be
+  // swapped for a different one, which looked like a glitch). Only with no slideshow picks at all: the stand-in photo.
+  if (!products) return <figure className="hero-photo" aria-hidden="true" />;
   if (!n) return <figure className="hero-photo"><img src={asset(fallback)} alt="Hand-painted Aarohi sling bags laid out among marigolds and diyas" /></figure>;
 
   const go = (d) => { started.current = true; setDir(d); setI((x) => (x + d + n) % n); };
@@ -48,8 +53,8 @@ export default function HeroSlideshow({ products, fallback }) {
           initial="initial" animate="animate" exit="exit" role="group" aria-roledescription="slide" aria-label={`${Math.min(i, n - 1) + 1} of ${n}: ${slide.name}`}>
           <Link to={`/product/${slide.slug}`} tabIndex={-1} aria-hidden="true" className="slide-pic">
             <motion.img src={asset(slide.photo)} srcSet={slide.photo_srcset || undefined} sizes="(max-width: 860px) 100vw, 62vw" alt="" draggable="false"
-              initial={reduce || !started.current ? false : { transform: 'scale(1.06)' }}
-              animate={reduce ? undefined : { transform: 'scale(1)', transition: { duration: 6, ease: [0.23, 1, 0.32, 1] } }} />
+              initial={reduce || small || !started.current ? false : { transform: 'scale(1.06)' }}
+              animate={reduce || small ? undefined : { transform: 'scale(1)', transition: { duration: 6, ease: [0.23, 1, 0.32, 1] } }} />
           </Link>
           <div className="slide-caption">
             <Link to={`/product/${slide.slug}`}>{slide.name}</Link>

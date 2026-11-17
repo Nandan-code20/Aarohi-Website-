@@ -22,7 +22,9 @@ export function useReveal() {
     initial: { opacity: 0, ...(reduce ? {} : { transform: `translateY(${distance}px)` }) },
     whileInView: { opacity: 1, ...(reduce ? {} : { transform: 'translateY(0px)' }),
       transition: { duration: reduce ? 0.2 : 0.6, ease: EASE, delay: reduce ? 0 : i * 0.08 } },   // website.zip staggers by 80 ms
-    viewport: { once: true, amount: 0.2 },
+    // starts just before the section scrolls into view (not when a fifth of it is already on screen), so fast
+    // scrolling on a slow phone never shows empty patches waiting to fade in
+    viewport: { once: true, amount: 0, margin: '0px 0px 15% 0px' },
   });
 }
 

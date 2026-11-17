@@ -4,28 +4,11 @@ import { api, rupees } from '../api.js';
 import { isVerified, useApp } from '../state.jsx';
 import { asset } from '../base.js';
 
+import { Field } from '../components/Field.jsx';
+export { Field };   // kept here too, for older imports
+
 const PASSWORD_RULE = 'At least 8 characters, with a letter and a number.';
 
-export function Field({ id, label, error, help, ...props }) {
-  const desc = [help && `${id}-help`, error && `${id}-err`].filter(Boolean).join(' ') || undefined;
-  const [shown, setShown] = useState(false);   // password boxes get a Show/Hide button, so people can check what they typed
-  const isPassword = props.type === 'password';
-  const input = <input id={id} name={id} aria-invalid={error ? 'true' : undefined} aria-describedby={desc} {...props} type={isPassword && shown ? 'text' : props.type} />;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {isPassword ? (
-        <div className="pw-wrap">
-          {input}
-          <button type="button" className="btn ghost small pw-toggle" aria-pressed={shown} aria-controls={id} onClick={() => setShown(!shown)}>
-            {shown ? 'Hide' : 'Show'}<span className="visually-hidden"> {label.toLowerCase()}</span></button>
-        </div>
-      ) : input}
-      {help && <span className="help" id={`${id}-help`}>{help}</span>}
-      {error && <span className="err" id={`${id}-err`}>{error}</span>}
-    </div>
-  );
-}
 
 // Only allow in-site redirects.
 const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);

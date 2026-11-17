@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { BULK, ORG } from '../content/site.js';
-import { Field } from './Auth.jsx';
+import { Field } from '../components/Field.jsx';
 import { asset } from '../base.js';
 import { track } from '../lib/analytics.js';
 

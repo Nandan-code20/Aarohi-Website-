@@ -72,6 +72,12 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Analytics: call `track(name, params)` from `lib/analytics.js` only after a successful action; it does nothing without
   consent or on /admin. Params must never include personal data or free text. WhatsApp links (`https://wa.me/…`) are
   counted automatically; add `data-track="place"` to name a new one. Check with `node tests-e2e/analytics_check.cjs`.
+- Speed (17 Nov 2026): every page except Home is loaded with React.lazy in App.jsx — keep Home's imports light
+  (shared bits like the form field live in components/, not in a page). The server puts products + settings in the
+  page (`#aarohi-data`, read once in state.jsx); keep that JSON escaped (`<` → `\u003c`).
+- Preview page for claude.ai: `npx vite build --config vite.demo.config.js`, then
+  `SPLIT=1 OUT=<dir>/aarohi-preview.html CATALOGUE_PDF_URL=catalogue/Aarohi-Catalogue-2026.pdf node scripts-inline.mjs`
+  and publish the page with the files listed in `<dir>/files.json` (plus the catalogue PDF).
 - Set `document.title` per page; add new public pages to the sitemap list in `server/src/app.js` and to footer/menu links in `Layout.jsx`.
 
 ## Design rules (docs/DESIGN.md)

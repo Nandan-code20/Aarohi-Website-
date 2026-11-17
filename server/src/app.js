@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
+const compression = require('compression');
 const config = require('./config');
 const db = require('./db');
 const cat = require('./lib/catalogue');
@@ -29,6 +30,9 @@ function createApp({ limitScale = 1 } = {}) {
   const app = express();
   app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
   app.disable('x-powered-by');
+  // gzip every response (pages, scripts, styles, JSON): the website's script goes from ~500 KB to ~160 KB.
+  // On a VPS nginx also compresses; it leaves already-compressed responses alone.
+  app.use(compression());
   app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: {
     'img-src': ["'self'", 'data:', 'blob:', ...GA.img],
     // Google Analytics only when GA_MEASUREMENT_ID is set (and the script is loaded only after the visitor accepts)
@@ -100,14 +104,26 @@ function createApp({ limitScale = 1 } = {}) {
       return shellCache.html;
     };
     const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const page = (title, description, image, url, jsonld) => getShell()
+    // The products and site settings travel inside the page, so the website can show the collection and the
+    // slideshow without waiting for a second request (and the first slideshow photo can be preloaded).
+    const initialData = () => JSON.stringify({ products: cat.listPublic(),
+      config: { contact: config.contact, showPrices: config.showPrices, analyticsId: config.analyticsId, instagram: config.instagram.handle } })
+      .replace(/</g, '\\u003c');
+    const firstSlidePreload = () => {
+      const p = cat.listPublic().filter((x) => x.featured > 0 && x.photo).sort((a, b) => a.featured - b.featured)[0];
+      if (!p) return '';
+      return `<link rel="preload" as="image" fetchpriority="high" href="${esc(p.photo)}"`
+        + (p.photo_srcset ? ` imagesrcset="${esc(p.photo_srcset)}" imagesizes="(max-width: 860px) 100vw, 62vw"` : '') + ' />';
+    };
+    const page = (title, description, image, url, jsonld, extraHead = '') => getShell()
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
       .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(description)}" />`)
       .replace('</head>', `<meta property="og:type" content="website" /><meta property="og:site_name" content="Aarohi" />`
         + `<meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(description)}" />`
         + `<meta property="og:url" content="${esc(url)}" /><meta property="og:image" content="${esc(image)}" />`
         + `<meta name="twitter:card" content="summary_large_image" /><link rel="canonical" href="${esc(url)}" />`
-        + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : '') + '</head>');
+        + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : '')
+        + `<script id="aarohi-data" type="application/json">${initialData()}</script>` + extraHead + '</head>');
     const abs = (u) => new URL(u, config.appUrl).href;
     site.get('/product/:slug', (req, res) => {
       const p = cat.getPublic(req.params.slug);
@@ -128,7 +144,8 @@ function createApp({ limitScale = 1 } = {}) {
       'Bags, laptop sleeves, pouches and festive décor handmade by women artisans of Dream School Foundation, Bangalore. Enquire on WhatsApp or e-mail.',
       abs('/img/hero-slings.webp'), abs(req.originalUrl.split('?')[0]),
       { '@context': 'https://schema.org', '@type': 'NGO', name: 'Dream School Foundation', url: 'https://www.dsfindia.org/', email: config.contact.email,
-        address: { '@type': 'PostalAddress', streetAddress: 'A1/1, Dattaprasad Apts., 10th Main, Malleswaram', addressLocality: 'Bengaluru', postalCode: '560003', addressCountry: 'IN' } })));
+        address: { '@type': 'PostalAddress', streetAddress: 'A1/1, Dattaprasad Apts., 10th Main, Malleswaram', addressLocality: 'Bengaluru', postalCode: '560003', addressCountry: 'IN' } },
+      req.path === '/' ? firstSlidePreload() : '')));   // home: start loading the first slideshow photo at once
   } else {
     site.get('/', (req, res) => res.type('text').send('Aarohi API is running. Build the website in client/ (npm run build).'));
   }

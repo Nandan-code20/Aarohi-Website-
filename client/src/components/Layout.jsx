@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { ORG } from '../content/site.js';
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
 import { EASE } from '../motion.js';
@@ -333,7 +333,7 @@ export default function Layout() {
   return (
     <>
       <Header />
-      <main id="main" tabIndex={-1}><Outlet /></main>
+      <main id="main" tabIndex={-1}><Suspense fallback={<div className="wrap page-head" aria-live="polite"><p className="soft">Loading…</p></div>}><Outlet /></Suspense></main>
       <Footer />
       <EnquiryDrawer />
       {!pathname.startsWith('/admin') && (

@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/anek-latin/wdth.css';
@@ -11,14 +12,20 @@ import './ui.css';      // website.zip look (Phase 1), loaded last so it wins
 import { AppProvider } from './state.jsx';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
-import Product from './pages/Product.jsx';
-import Wishlist from './pages/Wishlist.jsx';
-import { Account, Forgot, Login, Register, Reset, Verify, VerifyEmail } from './pages/Auth.jsx';
-import Admin from './admin/Admin.jsx';
-import Corporate from './pages/Corporate.jsx';
-import CustomOrders from './pages/CustomOrders.jsx';
-import FeedbackPage from './pages/Feedback.jsx';
-import { About, Contact, HowOrdering, Privacy, Terms } from './pages/Info.jsx';
+import FeedbackPage from './pages/Feedback.jsx';   // also holds the home page's reviews section, so it loads with it
+
+// Every other page is downloaded only when someone opens it, so the home page needs less code on a phone
+// (Layout.jsx shows a short "Loading…" while a page's code arrives).
+const named = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const authPage = (name) => named(() => import('./pages/Auth.jsx'), name);
+const infoPage = (name) => named(() => import('./pages/Info.jsx'), name);
+const Product = lazy(() => import('./pages/Product.jsx'));
+const Wishlist = lazy(() => import('./pages/Wishlist.jsx'));
+const Admin = lazy(() => import('./admin/Admin.jsx'));
+const Corporate = lazy(() => import('./pages/Corporate.jsx'));
+const CustomOrders = lazy(() => import('./pages/CustomOrders.jsx'));
+const [Account, Forgot, Login, Register, Reset, Verify, VerifyEmail] = ['Account', 'Forgot', 'Login', 'Register', 'Reset', 'Verify', 'VerifyEmail'].map(authPage);
+const [About, Contact, HowOrdering, Privacy, Terms] = ['About', 'Contact', 'HowOrdering', 'Privacy', 'Terms'].map(infoPage);
 
 function NotFound() {
   return (

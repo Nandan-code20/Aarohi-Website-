@@ -334,3 +334,32 @@
   that phones use automatically.
 - Check: measured at 320/360/390/414/600 px (photo 4:3 above the caption, count card hidden) and 601 px (unchanged);
   Next button works; no page errors.
+
+## Speed and glitches (17 Nov 2026) — owner: "responsive time is slow and appearing to show glitches"
+Measured on a mid-range phone (CPU 4× slower, 4G) before and after:
+
+| | Before | After |
+|---|---|---|
+| Real site: first content / main picture | 2.07 s / 2.14 s (stand-in photo, then swapped) | 1.36 s / 1.36 s (the real first slide) |
+| Real site: downloaded / main script | 1.47 MB / 493 KB | 0.91 MB / 127 KB |
+| Real site: main thread blocked | 840 ms | 561 ms |
+| Preview page: size / first content / blocked | 12.6 MB / 3.4 s / 2.3 s | 1.4 MB / 1.2 s / 0.7 s |
+
+Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames; both stay so.
+- Server: gzip compression for every response (`compression` package; nginx also compresses on a VPS).
+- Server: the products and site settings are put into each page (`<script id="aarohi-data" type="application/json">`),
+  so the collection and slideshow draw without a second request; the home page preloads the first slideshow photo.
+- Website: every page except the home page is downloaded only when opened (React.lazy; "Loading…" meanwhile);
+  the form field moved to components/Field.jsx so the home page does not load the account pages.
+- Slideshow: an empty panel (not a different stand-in photo that was then swapped) while products are unknown;
+  no slow 6-second zoom on phones.
+- Scroll-in effects start just before a section is on screen (not when a fifth of it is), so fast scrolling on a
+  slow phone does not show empty patches.
+- Preview build: `SPLIT=1` in client/scripts-inline.mjs writes fonts and pictures as separate files next to the page
+  (list in files.json) instead of packing them into one 12.6 MB file.
+- Files: server/src/app.js, server/package.json (+ lock), server/test/deploy.test.js, client/src/App.jsx,
+  client/src/state.jsx, client/src/components/Layout.jsx, client/src/components/Field.jsx (new),
+  client/src/pages/Auth.jsx, Feedback.jsx, Corporate.jsx, CustomOrders.jsx, client/src/components/HeroSlideshow.jsx,
+  client/src/motion.js, client/scripts-inline.mjs.
+- Check: server tests 55/55 (1 new: compression, page data, preload); client build OK; every page opens on the real
+  site and in the preview with no errors; all 57 pictures load in the split preview.

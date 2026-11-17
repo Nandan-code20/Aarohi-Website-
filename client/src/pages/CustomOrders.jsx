@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { api } from '../api.js';
 import { ORG } from '../content/site.js';
 import { CUSTOM } from '../content/custom.js';
-import { Field } from './Auth.jsx';
+import { Field } from '../components/Field.jsx';
 import { asset } from '../base.js';
 import { useReveal } from '../motion.js';
 import { pictureForUpload } from '../lib/image.js';

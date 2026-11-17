@@ -1,5 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { setupAnalytics } from './lib/analytics.js';
+
+// The server puts the products and site settings into the page (<script id="aarohi-data">), so the collection and
+// the slideshow can be drawn at once, without a second request. Missing in the preview build and in development
+// with Vite: then everything is fetched as before.
+const INITIAL = (() => { try { const el = document.getElementById('aarohi-data'); return el ? JSON.parse(el.textContent) : null; } catch { return null; } })();
 import { api } from './api.js';
 
 // ---- enquiry list for visitors without an account: kept in this browser, moved into the account at login ----
@@ -36,7 +41,7 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = still loading, null = guest
   const [serverList, setWishlist] = useState([]);
   const [guest, setGuest] = useState(readGuest);
-  const [products, setProducts] = useState(null);
+  const [products, setProducts] = useState((INITIAL && INITIAL.products) || null);
   const [productsError, setProductsError] = useState(null);
   const [toast, setToast] = useState(null);
   const [query, setQuery] = useState('');            // header search, shown on the collection
@@ -63,13 +68,14 @@ export function AppProvider({ children }) {
   }, []);
 
   // SHOW_PRICES (server setting): false until the server says otherwise, so prices never flash on screen
-  const [showPrices, setShowPrices] = useState(false);
-  const [instagram, setInstagram] = useState(null);   // Instagram username from the server (INSTAGRAM_HANDLE), or null
+  const [showPrices, setShowPrices] = useState(!!(INITIAL && INITIAL.config && INITIAL.config.showPrices === true));
+  const [instagram, setInstagram] = useState((INITIAL && INITIAL.config && INITIAL.config.instagram) || null);   // INSTAGRAM_HANDLE, or null
   useEffect(() => {
-    api('/config').then((c) => { setShowPrices(c && c.showPrices === true); setupAnalytics(c && c.analyticsId); setInstagram((c && c.instagram) || null); })
-      .catch(() => { setShowPrices(false); setupAnalytics(null); });
+    const apply = (c) => { setShowPrices(c && c.showPrices === true); setupAnalytics(c && c.analyticsId); setInstagram((c && c.instagram) || null); };
+    if (INITIAL && INITIAL.config) { apply(INITIAL.config); return; }
+    api('/config').then(apply).catch(() => { setShowPrices(false); setupAnalytics(null); });
   }, []);
-  useEffect(() => { refreshMe(); loadProducts(); }, [refreshMe, loadProducts]);
+  useEffect(() => { refreshMe(); if (!(INITIAL && INITIAL.products)) loadProducts(); }, [refreshMe, loadProducts]);
   useEffect(() => { if (user && user.role === 'customer') loadWishlist(); else setWishlist([]); }, [user, loadWishlist]);
 
   const updateGuest = useCallback((fn) => setGuest((g) => { const n = fn(g); writeGuest(n); return n; }), []);
