@@ -45,7 +45,7 @@ curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 node -v
 ```
-`node -v` must show v20 or newer. Firewall (only SSH and web open; the app itself listens only inside the VPS):
+`node -v` must show v20.19 or newer (the website's build tool, Vite 7, needs it). Firewall (only SSH and web open; the app itself listens only inside the VPS):
 ```bash
 sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
 ```

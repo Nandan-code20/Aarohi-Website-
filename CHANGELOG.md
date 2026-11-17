@@ -387,3 +387,18 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   server/src/schema.sql, server/src/db.js.
 - Check: server tests 60/60 (5 new in test/guest.test.js); browser at 390 and 1280 px, real site and preview: side
   panel → form with focus, empty details → messages and focus, filled → saved, WhatsApp opens with Aarohi's number.
+
+### 12. Libraries with security warnings updated
+- Before: server 11 warnings (7 high), website 7 (1 critical, 5 high). After: website 0; server 2 moderate (below).
+- Compatible updates: express 4.22, body-parser, path-to-regexp, qs, compression 1.8, on-headers.
+- Major updates, each tested:
+  - sharp 0.33 → 0.35 (photos): upload, custom-order picture and Instagram tests pass.
+  - nodemailer 6 → 10 (e-mail): message with ₹ subject and picture attachment built correctly; sent to a local fake
+    SMTP server.
+  - zod 3 → 4 (form checks): the 7 custom messages moved from `errorMap` to `error`; all 60 server tests pass.
+  - jsPDF 2 → 4 (+ DOMPurify) (PDF catalogues): today's catalogue downloads (13 pages) and shows in the viewer.
+  - React Router 6 → 7: links, Back/Forward, login redirect, "Page not found" checked in the browser.
+  - Vite 5 → 7 and @vitejs/plugin-react 5 (build tool; the fixes were for the development server). Building now needs
+    Node 20.19 or newer (client/package.json engines); NodeSource's Node 20 installs a newer 20.x.
+- Not changed, on purpose: exceljs 4.4.0 (spreadsheets). npm's only "fix" is going back to exceljs 3.4.0, which is
+  older. The warnings are in its uuid helper (buffer use the site never makes) — moderate, no practical risk here.

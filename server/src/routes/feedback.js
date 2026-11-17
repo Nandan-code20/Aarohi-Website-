@@ -33,7 +33,7 @@ module.exports = function feedbackRoutes(limits) {
   });
 
   r.post('/feedback', requireLogin, limits.enquiry, (req, res) => {
-    const p = z.object({ ...base, consent_publish: z.literal(true, { errorMap: () => ({ message: 'Please agree that we may show your feedback' }) }) }).safeParse(req.body || {});
+    const p = z.object({ ...base, consent_publish: z.literal(true, { error: 'Please agree that we may show your feedback' }) }).safeParse(req.body || {});
     if (!p.success) return res.status(400).json({ error: 'VALIDATION', message: p.error.issues[0].message, fields: p.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })) });
     const b = p.data, u = req.user;
     if (u.role !== 'customer') return res.status(403).json({ error: 'FORBIDDEN', message: 'Admins add feedback in the admin area.' });
@@ -69,7 +69,7 @@ module.exports.admin = function feedbackAdmin() {
   // feedback received outside the website (only with the customer's permission to show it)
   r.post('/feedback', (req, res) => {
     const p = z.object({ ...base, source: z.enum(SOURCES).default('whatsapp'),
-      permission: z.literal(true, { errorMap: () => ({ message: 'Confirm the customer agreed that it may be shown' }) }) }).safeParse(req.body || {});
+      permission: z.literal(true, { error: 'Confirm the customer agreed that it may be shown' }) }).safeParse(req.body || {});
     if (!p.success) return res.status(400).json({ error: 'VALIDATION', message: p.error.issues[0].message });
     const b = p.data;
     if (b.product_slug && !productName(b.product_slug)) return res.status(400).json({ error: 'VALIDATION', message: 'Unknown product.' });

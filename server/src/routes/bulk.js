@@ -23,7 +23,7 @@ const bulkIn = z.object({
   needed_by: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')).default(''),
   customisation: z.string().trim().max(500).optional().default(''),
   message: z.string().trim().max(1000).optional().default(''),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to the privacy policy so we can reply' }) }),
+  consent: z.literal(true, { error: 'Please agree to the privacy policy so we can reply' }),
   website: z.string().max(0).optional(),     // honeypot: real visitors never fill this hidden field
 });
 

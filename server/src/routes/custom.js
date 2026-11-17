@@ -25,7 +25,7 @@ const customIn = z.object({
   name: z.string().trim().min(2, 'Enter your name').max(100),
   mobile: z.string().min(1, 'Enter your phone number'),
   email: z.string().trim().toLowerCase().email('Enter a valid e-mail address').max(200),
-  product_type: z.enum(PRODUCT_TYPES, { errorMap: () => ({ message: 'Choose what you would like made' }) }),
+  product_type: z.enum(PRODUCT_TYPES, { error: 'Choose what you would like made' }),
   size: z.string().trim().max(120).optional().default(''),
   colours_fabric: z.string().trim().max(300).optional().default(''),
   quantity: z.coerce.number().int('Enter a whole number').min(1, 'Enter how many pieces').max(10000, 'For more than 10,000 pieces, please write to us'),
@@ -33,7 +33,7 @@ const customIn = z.object({
   budget: z.string().trim().max(100).optional().default(''),
   notes: z.string().trim().max(1500).optional().default(''),
   image: z.string().max(8 * 1024 * 1024).optional().or(z.literal('')).default(''),   // data:image/...;base64,...
-  consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to the privacy policy so we can reply' }) }),
+  consent: z.literal(true, { error: 'Please agree to the privacy policy so we can reply' }),
   website: z.string().max(0).optional(),     // honeypot
 });
 

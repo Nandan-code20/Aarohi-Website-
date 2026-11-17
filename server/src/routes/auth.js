@@ -62,7 +62,7 @@ module.exports = function authRoutes(limits) {
         email, mobile: z.string().min(1, 'Enter your mobile number'),
         date_of_birth: dob.optional().or(z.literal('')).transform((v) => v || null),
         password,
-        consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to the privacy policy to create an account' }) }),
+        consent: z.literal(true, { error: 'Please agree to the privacy policy to create an account' }),
       }).safeParse(req.body || {});
       if (!parsed.success) return validation(res, parsed.error);
       const b = parsed.data;

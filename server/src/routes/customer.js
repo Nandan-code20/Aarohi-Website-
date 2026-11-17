@@ -133,7 +133,7 @@ const guestIn = z.object({
   mobile: z.string().min(1, 'Enter your phone number'),
   email: z.string().trim().toLowerCase().email('Enter a valid e-mail address').max(200).optional().or(z.literal('')).default(''),
   message: z.string().trim().max(500).optional(),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to the privacy policy so we can reply' }) }),
+  consent: z.literal(true, { error: 'Please agree to the privacy policy so we can reply' }),
   website: z.string().max(0).optional(),     // honeypot: real visitors never fill this hidden field
 });
 
