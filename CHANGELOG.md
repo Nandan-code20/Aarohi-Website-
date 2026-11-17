@@ -435,3 +435,22 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   20 pages + 200% zoom (`tests-e2e/last-responsive.json`).
 - Files: tests-e2e/ (qa_suite.py, responsive_sweep.py, run.sh, package.json, README.md), client/src/pages/Auth.jsx,
   client/src/pages/Product.jsx, client/src/ui.css, CLAUDE.md.
+
+## Enquiry follow-up in Admin (17 Nov 2026) — recommendation 22, owner: "22"
+- **Reply on WhatsApp**: each enquiry with a phone number has a button that opens WhatsApp to the customer with a
+  ready-made message (their first name, the reference, each piece with its price, the estimated total, and "we will
+  confirm the final amount and delivery"). The team can change the text in WhatsApp before sending. The wording is in
+  `content/site.js` (`ENQUIRY_REPLY`). Opening it marks a New enquiry as Contacted (the toast says so; change it back
+  if the message was not sent).
+- **Team notes** on every enquiry (up to 2,000 characters, Save button enabled only after a change). Team-only: never
+  shown to the customer; the change log records that notes changed, not what they say.
+- **Waiting for a reply**: enquiries still New after `ENQUIRY_FOLLOW_UP_DAYS` days (default 2, new setting) show
+  "Waiting N days"; a filter button shows only those, with the count, and a line above the table says how many.
+- Database: new `enquiries.notes` column (added automatically on start, additive). API: `PATCH /api/admin/enquiries/:ref`
+  now takes `status` and/or `notes`; `GET` adds `waiting`, `waiting_count`, `follow_up_days`.
+- Preview: one sample enquiry, 3 days old with no phone or e-mail, so the filter can be tried.
+- Tests: server 63 (new `followup.test.js`: notes saved/cleared/limits/permissions and not in the log or the customer's
+  view; waiting flag and count; old databases get the column). Browser 94/94 (new check: waiting filter → reply link
+  with the right number and message → marked Contacted → notes kept after reload; axe finds no problems).
+- Files: server/src/routes/customer.js, schema.sql, db.js, config.js, .env.example, server/test/followup.test.js,
+  guest.test.js, client/src/admin/Admin.jsx, content/site.js, ui.css, demo/api-demo.js, tests-e2e/qa_suite.py.

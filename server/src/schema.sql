@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS enquiries (
   customer_mobile TEXT,
   message       TEXT,
   estimated_total INTEGER NOT NULL,
+  notes         TEXT,                               -- team-only notes (Admin → Enquiries), never shown to the customer
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );

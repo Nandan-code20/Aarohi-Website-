@@ -100,7 +100,8 @@ test('migration: an old database (enquiries tied to accounts) is rebuilt once, k
     const col = d.prepare('PRAGMA table_info(enquiries)').all().find((c) => c.name === 'user_id');
     const n = d.prepare('SELECT COUNT(*) n FROM enquiries e JOIN enquiry_lines l ON l.enquiry_id=e.id').get().n;
     d.prepare("INSERT INTO enquiries (reference,channel,customer_name,estimated_total) VALUES ('AR-NEW001','whatsapp','Guest',100)").run();
-    console.log(JSON.stringify({ notnull: col.notnull, linked: n, fk: d.pragma('foreign_key_check').length }));`],
+    const notes = d.prepare('PRAGMA table_info(enquiries)').all().some((c) => c.name === 'notes');
+    console.log(JSON.stringify({ notnull: col.notnull, linked: n, fk: d.pragma('foreign_key_check').length, notes }));`],
     { cwd: path.join(__dirname, '..'), env: { ...process.env, F: file, DB_FILE: file } }).toString().trim().split('\n').pop();
-  assert.deepEqual(JSON.parse(out), { notnull: 0, linked: 1, fk: 0 });
+  assert.deepEqual(JSON.parse(out), { notnull: 0, linked: 1, fk: 0, notes: true });
 });

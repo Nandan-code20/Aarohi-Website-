@@ -50,3 +50,14 @@ export const BULK = {
 // Privacy policy and terms: draft written from what the website actually does. Have DSF approve them.
 export const LEGAL = { lastUpdated: '17 November 2026', approved: false, retention: null /* e.g. '3 years after your last enquiry' */,
   basedOn: 'Adapted for Aarohi from the privacy policy and terms of www.dsfindia.org' };
+
+// Admin → Enquiries → "Reply on WhatsApp": the message the team starts from (they can change it in WhatsApp before
+// sending). `e` is the enquiry: customer_name, reference, lines [{quantity, description, unit_price}], estimated_total.
+export const ENQUIRY_REPLY = (e, rupees) => [
+  `Hello ${String(e.customer_name || '').trim().split(/\s+/)[0] || 'there'}, this is Aarohi from Dream School Foundation.`,
+  `Thank you for your enquiry ${e.reference}:`,
+  ...e.lines.map((l) => `• ${l.quantity} × ${l.description} (${rupees(l.unit_price)} each)`),
+  `Estimated total: ${rupees(e.estimated_total)}`,
+  '',
+  'We are checking availability and will confirm the final amount and delivery with you here.',
+].join('\n');

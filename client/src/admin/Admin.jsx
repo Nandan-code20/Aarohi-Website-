@@ -5,6 +5,7 @@ import { BASE } from '../base.js';
 import { saveFile } from '../catalogue/save.js';
 import { useApp } from '../state.jsx';
 import { ChangePassword } from '../pages/Auth.jsx';
+import { ENQUIRY_REPLY } from '../content/site.js';
 
 const TABS = ['Products', 'Add', 'Enquiries', 'Bulk requests', 'Custom orders', 'Feedback', 'Spreadsheet', 'Low stock', 'Customers', 'Team', 'Change log'];
 const OWNER_TABS = ['Customers', 'Team'];   // editors do not see these
@@ -389,29 +390,70 @@ function useLoad(path) {
   return [d, err, load];
 }
 
+// Enquiries: status, the team's notes, a ready-made WhatsApp reply, and "waiting for a reply" (still New after
+// ENQUIRY_FOLLOW_UP_DAYS days, set on the server).
+const waUrl = (mobile, text) => `https://wa.me/${String(mobile).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+const daysAgo = (s) => Math.floor((Date.now() - Date.parse(s)) / 864e5);
 function Enquiries() {
   const { notify } = useApp();
   const [d, err, load] = useLoad('/admin/enquiries');
+  const [show, setShow] = useState('all');
   if (err) return <p>{err}</p>;
   if (!d) return <p className="soft">Loading…</p>;
   if (!d.enquiries.length) return <p>No enquiries yet.</p>;
-  const set = async (ref, status) => { try { await api(`/admin/enquiries/${ref}`, { method: 'PATCH', body: { status } }); notify(`${ref}: ${status}`); load(); } catch (e) { notify(e.message, 'bad'); } };
+  const save = async (ref, body, done) => {
+    try { await api(`/admin/enquiries/${ref}`, { method: 'PATCH', body }); notify(done); load(); return true; }
+    catch (e) { notify(e.message, 'bad'); return false; }
+  };
+  // Opening the reply counts as contacting the customer: a New enquiry becomes Contacted (can be changed back).
+  const replied = (e) => { if (e.status === 'New') save(e.reference, { status: 'Contacted' }, `${e.reference}: marked Contacted. Change it back if you did not send the message.`); };
+  const list = show === 'waiting' ? d.enquiries.filter((e) => e.waiting) : d.enquiries;
   return (
-    <div className="table-wrap"><table className="plain stack">
-      <thead><tr><th>Reference</th><th>Date</th><th>Customer</th><th>Items</th><th className="r">Estimated total</th><th>Via</th><th>Status</th></tr></thead>
-      <tbody>{d.enquiries.map((e) => (
-        <tr key={e.reference}>
-          <td className="num" data-label="Reference">{e.reference}</td><td className="small" data-label="Date">{fmt(e.created_at)}</td>
-          <td data-label="Customer" className="wide">{e.customer_name}{!e.user_id && <span className="small soft"> (no account)</span>}
-            {e.customer_email && <div className="small"><a href={`mailto:${e.customer_email}`}>{e.customer_email}</a></div>}
-            {e.customer_mobile && <div className="small"><a href={`https://wa.me/${e.customer_mobile.replace('+', '')}`}>{e.customer_mobile}</a></div>}</td>
-          <td data-label="Items" className="wide">{e.lines.map((l) => <div key={l.sku} className="small">{l.quantity} × {l.description} ({l.sku}) = {rupees(l.line_total)}</div>)}</td>
-          <td className="r" data-label="Estimated total">{rupees(e.estimated_total)}</td><td data-label="Via">{e.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail'}</td>
-          <td data-label="Status"><label className="visually-hidden" htmlFor={`st-${e.reference}`}>Status</label>
-            <select id={`st-${e.reference}`} value={e.status} onChange={(x) => set(e.reference, x.target.value)}>{d.statuses.map((s) => <option key={s}>{s}</option>)}</select></td>
-        </tr>
-      ))}</tbody>
-    </table></div>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <div className="opt-row" role="group" aria-label="Show">
+        <button type="button" className="chip chip-sm" aria-pressed={show === 'all'} onClick={() => setShow('all')}>All ({d.enquiries.length})</button>
+        <button type="button" className="chip chip-sm" aria-pressed={show === 'waiting'} onClick={() => setShow('waiting')}>Waiting for a reply ({d.waiting_count})</button>
+      </div>
+      <p className="small soft" role="status">{d.waiting_count
+        ? `${d.waiting_count} ${d.waiting_count === 1 ? 'enquiry is' : 'enquiries are'} still New after ${d.follow_up_days} days. Reply on WhatsApp, or set the status once you have answered.`
+        : `Every enquiry older than ${d.follow_up_days} days has an answer.`}</p>
+      {list.length === 0 ? <p>Nothing is waiting for a reply.</p> : (
+      <div className="table-wrap"><table className="plain stack">
+        <thead><tr><th>Reference</th><th>Date</th><th>Customer</th><th>Items</th><th className="r">Estimated total</th><th>Via</th><th>Status</th><th>Team notes</th></tr></thead>
+        <tbody>{list.map((e) => (
+          <tr key={e.reference}>
+            <td className="num" data-label="Reference">{e.reference}</td>
+            <td className="small" data-label="Date">{fmt(e.created_at)}{e.waiting && <div className="err">Waiting {daysAgo(e.created_at)} days</div>}</td>
+            <td data-label="Customer" className="wide">{e.customer_name}{!e.user_id && <span className="small soft"> (no account)</span>}
+              {e.customer_email && <div className="small"><a href={`mailto:${e.customer_email}`}>{e.customer_email}</a></div>}
+              {e.customer_mobile && <div className="small">{e.customer_mobile}</div>}
+              {e.customer_mobile && <a className="btn small" style={{ marginTop: 8 }} href={waUrl(e.customer_mobile, ENQUIRY_REPLY(e, rupees))} target="_blank" rel="noopener"
+                onClick={() => replied(e)} aria-label={`Reply to ${e.customer_name} on WhatsApp (${e.reference})`}>Reply on WhatsApp</a>}</td>
+            <td data-label="Items" className="wide">{e.lines.map((l) => <div key={l.sku} className="small">{l.quantity} × {l.description} ({l.sku}) = {rupees(l.line_total)}</div>)}</td>
+            <td className="r" data-label="Estimated total">{rupees(e.estimated_total)}</td><td data-label="Via">{e.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail'}</td>
+            <td data-label="Status"><label className="visually-hidden" htmlFor={`st-${e.reference}`}>Status</label>
+              <select id={`st-${e.reference}`} value={e.status} onChange={(x) => save(e.reference, { status: x.target.value }, `${e.reference}: ${x.target.value}`)}>{d.statuses.map((s) => <option key={s}>{s}</option>)}</select></td>
+            <td data-label="Team notes" className="wide"><EnquiryNotes e={e} save={save} /></td>
+          </tr>
+        ))}</tbody>
+      </table></div>)}
+    </div>
+  );
+}
+
+// Team-only notes on one enquiry (never shown to the customer). Save is enabled only when something changed.
+function EnquiryNotes({ e, save }) {
+  const [text, setText] = useState(e.notes || '');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setText(e.notes || ''); }, [e.notes]);
+  const changed = text.trim() !== (e.notes || '');
+  const id = `notes-${e.reference}`;
+  return (
+    <form className="notes-form" onSubmit={async (x) => { x.preventDefault(); setBusy(true); await save(e.reference, { notes: text }, `${e.reference}: notes saved`); setBusy(false); }}>
+      <label className="visually-hidden" htmlFor={id}>Team notes for {e.reference}</label>
+      <textarea id={id} rows={2} maxLength={2000} value={text} onChange={(x) => setText(x.target.value)} placeholder="e.g. called on Monday, wants red zari" />
+      <button className="btn ghost small" disabled={!changed || busy}>{busy ? 'Saving…' : 'Save notes'}</button>
+    </form>
   );
 }
 

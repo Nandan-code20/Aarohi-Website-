@@ -80,7 +80,7 @@ Admin: `GET /api/admin/products[?include_deleted=1]`, `POST /api/admin/products`
 `POST /api/admin/products/:slug/variants`, `PATCH /api/admin/variants/:AAR-code`,
 `POST /api/admin/variants/:AAR-code/{publish|unpublish|archive|restore|delete}`,
 `GET /api/admin/next-ids?product=&design=&modifiers=`, `GET|POST /api/admin/sku-codes`,
-`POST /api/admin/{variants/:code|products/:slug}/photo`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:ref`, `GET /api/admin/custom-orders`, `GET /api/admin/custom-orders/:ref/image`, `PATCH /api/admin/custom-orders/:ref`, `GET /api/admin/low-stock`, `GET /api/admin/customers`, `GET /api/admin/change-log?entity=&ref=`
+`POST /api/admin/{variants/:code|products/:slug}/photo`, `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:ref` (`{status?, notes?}`), `GET /api/admin/custom-orders`, `GET /api/admin/custom-orders/:ref/image`, `PATCH /api/admin/custom-orders/:ref`, `GET /api/admin/low-stock`, `GET /api/admin/customers`, `GET /api/admin/change-log?entity=&ref=`
 
 ## Files
 ```

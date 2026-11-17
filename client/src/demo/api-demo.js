@@ -31,7 +31,11 @@ const S = {
   counter: Number(seed.next.slice(4)) - 1,
   users: [{ id: 1, role: 'admin', full_name: 'Aarohi Admin', email: 'admin123@gmail.com', mobile: null, password: 'admin@123',
     email_verified: true, mobile_verified: false, must_change_password: true, created_at: now() }],
-  me: null, tokens: {}, otp: null, wishlist: [], enquiries: [], log: [], nextId: 2, wlId: 1,
+  me: null, tokens: {}, otp: null, wishlist: [], log: [],
+  // One sample so the "Waiting for a reply" filter can be tried in the preview (no phone or e-mail, so nothing is sent anywhere).
+  enquiries: [{ reference: 'AR-SAMPLE', channel: 'whatsapp', status: 'New', customer_name: 'Sample enquiry (preview only)', customer_email: null, customer_mobile: null,
+    estimated_total: 800, created_at: new Date(Date.now() - 3 * 864e5).toISOString(), notes: null,
+    lines: [{ product_code: 'AAR-013', sku: 'SAMPLE', description: 'Tote Bag – Small · Hand painted', quantity: 2, unit_price: 400, line_total: 800 }] }], nextId: 2, wlId: 1,
   // two clearly labelled examples so the feedback section can be seen in the preview (the real site starts empty)
   feedback: [
     { id: 1, user: null, display_name: 'Example review (preview only)', city: 'Bengaluru', rating: 5, text: 'This is an example of how customer feedback looks once the Aarohi team approves it.', product_slug: 'tote-bag', source: 'website', status: 'approved', created_at: new Date().toISOString() },
@@ -243,7 +247,7 @@ async function route(method, path, body = {}) {
     out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${u.full_name}`, ...(u.email ? [`Email: ${u.email}`] : []), `Mobile: ${u.mobile}`, `Reference: ${ref}`);
     if (body.message) out.push('', `Note: ${body.message}`);
     const text = out.join('\n');
-    S.enquiries.unshift({ reference: ref, user: u.id, channel: body.channel, status: 'New', customer_name: u.full_name, customer_email: u.email, customer_mobile: u.mobile, estimated_total: total, created_at: now(), lines: priced });
+    S.enquiries.unshift({ reference: ref, user: u.id, user_id: u.id, channel: body.channel, status: 'New', customer_name: u.full_name, customer_email: u.email, customer_mobile: u.mobile, estimated_total: total, created_at: now(), lines: priced });
     log('enquiry', ref, 'create', { total: [null, total] });
     deliver({ kind: 'enquiry', to: body.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail', subject: `Enquiry ${ref} — this is the message that would be sent`, text });
     // Preview: no recipient is filled in, so nothing reaches the real Aarohi number or inbox by accident.
@@ -451,11 +455,19 @@ async function route(method, path, body = {}) {
   if (p === '/admin/customers') return { customers: S.users.filter((u) => u.role === 'customer').map((u) => ({ id: u.id, full_name: u.full_name, email: u.email, mobile: u.mobile,
     email_verified_at: u.email_verified ? u.created_at : null, mobile_verified_at: u.mobile_verified ? u.created_at : null, created_at: u.created_at })) };
   if (p === '/admin/change-log') return { entries: S.log };
-  if (p === '/admin/enquiries' && method === 'GET') return { statuses: ENQ_STATUSES, enquiries: S.enquiries };
+  if (p === '/admin/enquiries' && method === 'GET') {   // same shape as the server: waiting = still New after 2 days
+    const waiting = (e) => e.status === 'New' && Date.parse(e.created_at) < Date.now() - 2 * 864e5;
+    const list = S.enquiries.map((e) => ({ ...e, waiting: waiting(e) }));
+    return { statuses: ENQ_STATUSES, follow_up_days: 2, waiting_count: list.filter((e) => e.waiting).length, enquiries: list };
+  }
   if ((m = M(/^\/admin\/enquiries\/([\w-]+)$/)) && method === 'PATCH') {
     const e = S.enquiries.find((x) => x.reference === m[1]); if (!e) err(404, 'NOT_FOUND', 'Enquiry not found.');
-    if (!ENQ_STATUSES.includes(body.status)) err(400, 'VALIDATION', `Status must be one of: ${ENQ_STATUSES.join(', ')}`);
-    log('enquiry', e.reference, 'status', { status: [e.status, body.status] }); e.status = body.status; return { ok: true, status: body.status };
+    if (body.status === undefined && body.notes === undefined) err(400, 'VALIDATION', 'Nothing to change');
+    if (body.status !== undefined && !ENQ_STATUSES.includes(body.status)) err(400, 'VALIDATION', `Status must be one of: ${ENQ_STATUSES.join(', ')}`);
+    if (body.notes !== undefined && body.notes.length > 2000) err(400, 'VALIDATION', 'Notes can be up to 2,000 characters');
+    if (body.status !== undefined && body.status !== e.status) { log('enquiry', e.reference, 'status', { status: [e.status, body.status] }); e.status = body.status; }
+    if (body.notes !== undefined) { const n = body.notes.trim() || null; if (n !== (e.notes || null)) log('enquiry', e.reference, 'notes', { notes: [e.notes ? 'had notes' : 'empty', n ? 'edited' : 'cleared'] }); e.notes = n; }
+    return { ok: true, status: e.status, notes: e.notes || null };
   }
   err(404, 'NOT_FOUND', 'Unknown API route.');
 }

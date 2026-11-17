@@ -10,7 +10,7 @@
     "create-admin": "node scripts/create-admin.js",
     "add-testimonials": "node scripts/add-site-testimonials.js",
     "backup": "node scripts/backup.js",
-    "test": "node --test --test-concurrency=1 test/auth.test.js test/admin.test.js test/customer.test.js test/team.test.js test/custom.test.js test/analytics.test.js test/deploy.test.js test/instagram.test.js test/guest.test.js"
+    "test": "node --test --test-concurrency=1 test/auth.test.js test/admin.test.js test/customer.test.js test/team.test.js test/custom.test.js test/analytics.test.js test/deploy.test.js test/instagram.test.js test/guest.test.js test/followup.test.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

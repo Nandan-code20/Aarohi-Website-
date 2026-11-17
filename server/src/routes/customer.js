@@ -229,17 +229,31 @@ module.exports.adminEnquiries = function adminEnquiries() {
     const st = ENQUIRY_STATUSES.includes(req.query.status) ? req.query.status : null;
     const rows = d.prepare(`SELECT * FROM enquiries ${st ? 'WHERE status=?' : ''} ORDER BY id DESC LIMIT 500`).all(...(st ? [st] : []));
     const ls = d.prepare(`SELECT product_code,sku,description,quantity,unit_price,line_total FROM enquiry_lines WHERE enquiry_id=? ORDER BY id`);
-    res.json({ statuses: ENQUIRY_STATUSES, enquiries: rows.map((e) => ({ ...e, lines: ls.all(e.id) })) });
+    // "Waiting for a reply": still New after ENQUIRY_FOLLOW_UP_DAYS days.
+    const days = config.enquiryFollowUpDays, cutoff = Date.now() - days * 864e5;
+    const waiting = (e) => e.status === 'New' && Date.parse(e.created_at) < cutoff;
+    const list = rows.map((e) => ({ ...e, waiting: waiting(e), lines: ls.all(e.id) }));
+    const waitingCount = st && st !== 'New' ? 0 : d.prepare(`SELECT created_at FROM enquiries WHERE status='New'`).all().filter((e) => Date.parse(e.created_at) < cutoff).length;
+    res.json({ statuses: ENQUIRY_STATUSES, follow_up_days: days, waiting_count: waitingCount, enquiries: list });
   });
+  // Status and/or the team's notes. Notes are team-only (never shown to the customer); the change log records that
+  // they changed, not what they say.
+  const patchIn = z.object({
+    status: z.enum(ENQUIRY_STATUSES, { error: `Status must be one of: ${ENQUIRY_STATUSES.join(', ')}` }).optional(),
+    notes: z.string().max(2000, 'Notes can be up to 2,000 characters').optional(),
+  }).refine((b) => b.status !== undefined || b.notes !== undefined, { error: 'Nothing to change' });
   r.patch('/enquiries/:ref', (req, res) => {
-    const s = z.enum(ENQUIRY_STATUSES).safeParse(req.body && req.body.status);
-    if (!s.success) return res.status(400).json({ error: 'VALIDATION', message: `Status must be one of: ${ENQUIRY_STATUSES.join(', ')}` });
+    const p = patchIn.safeParse(req.body || {});
+    if (!p.success) { const i = p.error.issues; return res.status(400).json({ error: 'VALIDATION', message: i[0].message, fields: i.map((x) => ({ field: x.path.join('.'), message: x.message })) }); }
     const d = db.get();
     const e = d.prepare(`SELECT * FROM enquiries WHERE reference=?`).get(req.params.ref);
     if (!e) return res.status(404).json({ error: 'NOT_FOUND', message: 'Enquiry not found.' });
-    d.prepare(`UPDATE enquiries SET status=?, updated_at=? WHERE id=?`).run(s.data, db.now(), e.id);
-    audit.log(req.user, 'enquiry', e.reference, 'status', { status: [e.status, s.data] });
-    res.json({ ok: true, status: s.data });
+    const status = p.data.status ?? e.status;
+    const notes = p.data.notes === undefined ? e.notes : (p.data.notes.trim() || null);
+    d.prepare(`UPDATE enquiries SET status=?, notes=?, updated_at=? WHERE id=?`).run(status, notes, db.now(), e.id);
+    if (status !== e.status) audit.log(req.user, 'enquiry', e.reference, 'status', { status: [e.status, status] });
+    if (notes !== e.notes) audit.log(req.user, 'enquiry', e.reference, 'notes', { notes: [e.notes ? 'had notes' : 'empty', notes ? 'edited' : 'cleared'] });
+    res.json({ ok: true, status, notes });
   });
   return r;
 };

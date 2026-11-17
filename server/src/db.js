@@ -45,6 +45,7 @@ function migrate(d) {
     })();
     d.pragma('foreign_keys = ON');
   }
+  if (!has('enquiries', 'notes')) d.exec(`ALTER TABLE enquiries ADD COLUMN notes TEXT`);   // team-only notes (Admin → Enquiries)
   // Databases seeded before 31 Oct 2026 have no product descriptions: fill empty ones from the printed catalogue.
   const copy = require('../seed/catalogue_map').PRODUCT_COPY;
   const fill = d.prepare(`UPDATE products SET short_description=? WHERE slug=? AND short_description IS NULL`); // an admin who clears it (empty text) is not overridden

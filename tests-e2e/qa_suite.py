@@ -598,6 +598,34 @@ with sync_playwright() as p:
         pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Enquiries').click()
         pg.locator('select[id^="st-"]').first.select_option('Contacted'); expect(pg.locator('.toast').last).to_contain_text('Contacted')
     _()
+    @check('Admin', 'Enquiry follow-up: waiting filter, ready-made WhatsApp reply marks Contacted, team notes saved')
+    def _():
+        import sqlite3   # make one New enquiry 3 days old (the throw-away database from run.sh)
+        dbf = os.environ.get('DB_FILE'); assert dbf, 'run through tests-e2e/run.sh (needs DB_FILE)'
+        con = sqlite3.connect(dbf); ref = con.execute("SELECT reference FROM enquiries WHERE status='New' AND customer_mobile IS NOT NULL ORDER BY id LIMIT 1").fetchone()[0]
+        con.execute("UPDATE enquiries SET created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 days') WHERE reference=?", (ref,)); con.commit(); con.close()
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Enquiries').click()
+        waiting = pg.get_by_role('button', name=re.compile(r'^Waiting for a reply \(\d+\)'))
+        n = int(re.search(r'\((\d+)\)', waiting.inner_text()).group(1)); assert n >= 1
+        waiting.click(); expect(waiting).to_have_attribute('aria-pressed', 'true')
+        row = pg.locator('tr', has_text=ref); expect(row.get_by_text(re.compile(r'Waiting \d+ days'))).to_be_visible()
+        reply = row.get_by_role('link', name=re.compile('Reply to .* on WhatsApp'))
+        href = urllib.parse.unquote(reply.get_attribute('href'))
+        assert re.match(r'https://wa\.me/\d{10,15}\?text=Hello ', href), href[:80]
+        assert ref in href and 'Estimated total: ₹' in href and '×' in href, href[:300]
+        with ctx.expect_page() as pi: reply.click()
+        pi.value.close()
+        expect(pg.locator('.toast').last).to_contain_text('marked Contacted')
+        expect(pg.get_by_role('button', name=f'Waiting for a reply ({n - 1})')).to_be_visible()
+        pg.get_by_role('button', name=re.compile(r'^All \(')).click()
+        row = pg.locator('tr', has_text=ref); expect(row.locator('select')).to_have_value('Contacted')
+        notes = row.get_by_label(f'Team notes for {ref}'); save_btn = row.get_by_role('button', name='Save notes')
+        expect(save_btn).to_be_disabled(); notes.fill('Called on Monday, wants red zari'); save_btn.click()
+        expect(pg.locator('.toast').last).to_contain_text('notes saved')
+        pg.reload(); pg.get_by_role('tab', name='Enquiries').click()
+        expect(pg.locator('tr', has_text=ref).get_by_label(f'Team notes for {ref}')).to_have_value('Called on Monday, wants red zari')
+        return f'{ref}: replied, notes kept after reload'
+    _()
     @check('Admin', 'Low stock, customers and change log tabs load')
     def _():
         pg.goto(BASE + '/admin')

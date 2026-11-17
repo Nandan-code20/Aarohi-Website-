@@ -36,6 +36,8 @@ const config = {
   // What a customer must confirm before sending an enquiry: 'mobile' (default: the SMS code only),
   // 'email+mobile', or 'none'.
   enquiryVerification: env('ENQUIRY_VERIFICATION', 'mobile'),
+  // Admin → Enquiries: an enquiry still "New" after this many days is shown as waiting for a reply.
+  enquiryFollowUpDays: Math.max(1, Number(env('ENQUIRY_FOLLOW_UP_DAYS', 2)) || 2),
   // Who is told about new enquiries and bulk/corporate requests (e-mail). Defaults to the contact e-mail.
   notifyEmail: env('NOTIFY_EMAIL', env('CONTACT_EMAIL', 'aarohi@dsfindia.org')),
   // E-mail: MAIL_TRANSPORT=console prints mails to the server log; =smtp sends via SMTP_*.
