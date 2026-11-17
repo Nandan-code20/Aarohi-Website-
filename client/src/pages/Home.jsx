@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ORG } from '../content/site.js';
-import { HERO, TRUST, STORY, FEATURED, CATEGORIES as CAT_TEXT, CRAFT, COMMUNITY, GALLERY, CONTACT, INSTAGRAM } from '../content/home.js';
-import Modal from '../components/Modal.jsx';
+import { HERO, TRUST, STORY, FEATURED, CATEGORIES as CAT_TEXT, CRAFT, COMMUNITY, CONTACT, INSTAGRAM } from '../content/home.js';
 import { useApp } from '../state.jsx';
 import { Photo } from '../components/bits.jsx';
 import { SkeletonCards } from '../components/Skeleton.jsx';
@@ -165,7 +164,6 @@ export default function Home() {
 
       <Craft reveal={reveal} />
       <Community reveal={reveal} />
-      <Gallery products={products} reveal={reveal} />
       <FeedbackSection />
       <InstagramSection reveal={reveal} />
       <ContactSection reveal={reveal} />
@@ -438,45 +436,6 @@ function Community({ reveal }) {
   );
 }
 
-// 8. Gallery: product photos from the database; a click opens the lightbox (Modal).
-function Gallery({ products, reveal }) {
-  const [open, setOpen] = useState(null);
-  let items = null;
-  if (products) {
-    const withPhoto = products.filter(hasPhoto);
-    const top = withPhoto.filter((p) => p.featured > 0).sort((a, b) => a.featured - b.featured).slice(0, 4);
-    items = [...withPhoto.filter((p) => !top.includes(p)), ...top].slice(0, 9);   // pieces not already featured above come first
-  }
-  const cur = items && open !== null ? items[open] : null;
-  return (
-    <section className="band" id="gallery" aria-labelledby="gallery-title">
-      <div className="container">
-        <div className="band-head center">
-          <motion.span className="eyebrow" {...reveal(0)}>{GALLERY.eyebrow}</motion.span>
-          <motion.h2 id="gallery-title" {...reveal(0)}>{GALLERY.title}</motion.h2>
-          <motion.p className="lede" {...reveal(1)}>{GALLERY.lede}</motion.p>
-        </div>
-        <ul className="gallery">
-          {items ? items.map((p, i) => (
-            <motion.li key={p.slug} className={i === 0 ? 'big' : undefined} {...reveal(i % 4)}>
-              <button type="button" className="gallery-item" onClick={() => setOpen(i)} aria-label={`See ${p.name} up close`}>
-                <img src={asset(p.photo)} srcSet={p.photo_srcset || undefined} sizes={i === 0 ? '(max-width: 900px) 100vw, 50vw' : '(max-width: 900px) 50vw, 25vw'} alt="" loading="lazy" decoding="async" />
-              </button>
-            </motion.li>
-          )) : Array.from({ length: 9 }, (_, k) => <li key={k} className={`skel ${k === 0 ? 'big' : ''}`} aria-hidden="true" />)}
-        </ul>
-      </div>
-      <Modal open={!!cur} onClose={() => setOpen(null)} lightbox label={cur ? `${cur.name}, larger photo` : 'Photo'}>
-        {cur && (
-          <figure className="lightbox-figure">
-            <img src={asset(cur.photo)} alt={cur.name} />
-            <figcaption><strong>{cur.name}</strong> <Link to={`/product/${cur.slug}`} data-autofocus>See sizes and designs →</Link></figcaption>
-          </figure>
-        )}
-      </Modal>
-    </section>
-  );
-}
 
 // Instagram: latest posts, copied to our own server (visitors never load anything from Instagram).
 // Loads only when the visitor scrolls near it, so it never slows the first screen. Without posts (not set up, or

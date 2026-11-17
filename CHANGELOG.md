@@ -363,3 +363,8 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   client/src/motion.js, client/scripts-inline.mjs.
 - Check: server tests 55/55 (1 new: compression, page data, preload); client build OK; every page opens on the real
   site and in the preview with no errors; all 57 pictures load in the split preview.
+
+## Recommendations 10–14 (17 Nov 2026) — owner: "10-14"
+### 14. Duplicate photo gallery removed from the home page
+- "A Closer Look at the Craft" repeated the photographs of the full collection just above it. Removed (Home.jsx,
+  content/home.js); every other section unchanged. Home page about 1,000 px shorter on desktop. No errors.

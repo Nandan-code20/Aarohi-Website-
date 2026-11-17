@@ -97,7 +97,7 @@ export const COMMUNITY = {
   ],
 };
 
-export const GALLERY = { eyebrow: 'Product showcase', title: 'A Closer Look at the Craft', lede: 'Click any piece to see it up close.' };
+// GALLERY section removed 17 Nov 2026 (owner approved): it repeated the photos of the full collection above it.
 
 // Instagram section (shown only when INSTAGRAM_HANDLE is set on the server; posts need the access token too)
 export const INSTAGRAM = { eyebrow: 'On Instagram', title: 'New from the workshop', lede: 'Fresh pieces and behind-the-scenes moments from our artisans.' };
