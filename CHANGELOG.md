@@ -402,3 +402,14 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
     Node 20.19 or newer (client/package.json engines); NodeSource's Node 20 installs a newer 20.x.
 - Not changed, on purpose: exceljs 4.4.0 (spreadsheets). npm's only "fix" is going back to exceljs 3.4.0, which is
   older. The warnings are in its uuid helper (buffer use the site never makes) — moderate, no practical risk here.
+
+### 13. Accessibility re-check
+- axe-core 4.10 (WCAG 2.1 A/AA) on 16 pages and 6 admin tabs at 390 and 1280 px, with a piece in the enquiry list so
+  the new details form is checked. Found and fixed: Admin → Enquiries showed an empty, keyboard-reachable `mailto:null`
+  link for enquiries without an account (from item 10); those rows now say "(no account)" and link the phone to
+  WhatsApp. Result: no violations.
+- Keyboard checks: skip link (first Tab, Enter moves to the content), visible focus outline, catalogue viewer closes
+  with Esc, a no-account enquiry can be filled in and sent with the keyboard alone, reduced motion leaves nothing
+  moving. Found and fixed: Tab left the enquiry side panel (a modal dialog) for the page behind it; focus now loops
+  inside (Tab and Shift+Tab, 30 presses each), Esc closes it and focus returns to the enquiry-list button.
+- Files: client/src/admin/Admin.jsx, client/src/components/Layout.jsx.

@@ -154,7 +154,18 @@ export function EnquiryDrawer() {
   useEffect(() => {
     if (!drawer) return undefined;
     const last = document.activeElement;
-    const onKey = (e) => { if (e.key === 'Escape') setDrawer(false); };
+    // Esc closes; Tab and Shift+Tab stay inside the panel (it is a modal dialog), as in components/Modal.jsx
+    const onKey = (e) => {
+      if (e.key === 'Escape') { setDrawer(false); return; }
+      if (e.key !== 'Tab' || !panel.current) return;
+      const items = [...panel.current.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!panel.current.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener('keydown', onKey); document.body.style.overflow = 'hidden';
     setTimeout(() => panel.current && panel.current.focus(), 30);
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; if (last && last.focus) last.focus(); };

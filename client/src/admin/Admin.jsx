@@ -402,7 +402,9 @@ function Enquiries() {
       <tbody>{d.enquiries.map((e) => (
         <tr key={e.reference}>
           <td className="num" data-label="Reference">{e.reference}</td><td className="small" data-label="Date">{fmt(e.created_at)}</td>
-          <td data-label="Customer" className="wide">{e.customer_name}<div className="small"><a href={`mailto:${e.customer_email}`}>{e.customer_email}</a></div><div className="small">{e.customer_mobile}</div></td>
+          <td data-label="Customer" className="wide">{e.customer_name}{!e.user_id && <span className="small soft"> (no account)</span>}
+            {e.customer_email && <div className="small"><a href={`mailto:${e.customer_email}`}>{e.customer_email}</a></div>}
+            {e.customer_mobile && <div className="small"><a href={`https://wa.me/${e.customer_mobile.replace('+', '')}`}>{e.customer_mobile}</a></div>}</td>
           <td data-label="Items" className="wide">{e.lines.map((l) => <div key={l.sku} className="small">{l.quantity} × {l.description} ({l.sku}) = {rupees(l.line_total)}</div>)}</td>
           <td className="r" data-label="Estimated total">{rupees(e.estimated_total)}</td><td data-label="Via">{e.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail'}</td>
           <td data-label="Status"><label className="visually-hidden" htmlFor={`st-${e.reference}`}>Status</label>
