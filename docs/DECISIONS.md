@@ -180,3 +180,9 @@ Still needed: DSF approval; grievance officer name (optional); retention period;
 Owner: changing the template would confuse people who saw the prototype. All features kept; the look follows the
 prototype index.html (details in docs/DESIGN.md). The enquiry list opens as the prototype's cart drawer; the full page
 (/enquiry-list) keeps the message, catalogue and bulk-quote options.
+
+## 20 Nov 2026 — scrolling and transitions
+Owner: "i found some glitches and lag while scrolling fix this and apply smooth minimal transitions".
+Section entrances are now short and small (350 ms, 8 px); the product grid and Instagram pictures no longer animate
+in; the sticky header has no blur; pages fade in over 180 ms (this relaxes the earlier "page change is instant" rule:
+nothing waits for the fade).

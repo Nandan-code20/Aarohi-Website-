@@ -639,3 +639,15 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
 .notes-form { display: grid; gap: 6px; min-width: 200px; }
 .notes-form textarea { width: 100%; min-height: 64px; font: inherit; font-size: var(--fs-sm, 0.875rem); }
 .notes-form .btn { justify-self: start; }
+
+/* ---------- Smooth scrolling, minimal transitions (20 Nov 2026, owner: "glitches and lag while scrolling") ----------
+   1. The scrolled header no longer blurs the page behind it (backdrop-filter redraws that strip on every scroll frame,
+      which stutters on phones); it gets an almost solid cream instead, which looks the same.
+   2. Page changes fade in over 180 ms (opacity only, nothing waits for it, no exit animation).
+   3. The "View options" label on product tiles animated every property (transition: .2s); now opacity and transform only. */
+.qvb { transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+@supports (backdrop-filter: blur(10px)) { .site-header::before { backdrop-filter: none; } }
+.site-header::before { background: rgba(251, 243, 230, .97); }
+.page-in { animation: page-in 180ms var(--ease-out) backwards; }
+@keyframes page-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }

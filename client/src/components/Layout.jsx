@@ -344,7 +344,7 @@ export default function Layout() {
   return (
     <>
       <Header />
-      <main id="main" tabIndex={-1}><Suspense fallback={<div className="wrap page-head" aria-live="polite"><p className="soft">Loading…</p></div>}><Outlet /></Suspense></main>
+      <main id="main" tabIndex={-1}><div className="page-in" key={pathname}><Suspense fallback={<div className="wrap page-head" aria-live="polite"><p className="soft">Loading…</p></div>}><Outlet /></Suspense></div></main>
       <Footer />
       <EnquiryDrawer />
       {!pathname.startsWith('/admin') && (

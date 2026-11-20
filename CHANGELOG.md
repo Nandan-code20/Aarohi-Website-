@@ -454,3 +454,17 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   with the right number and message → marked Contacted → notes kept after reload; axe finds no problems).
 - Files: server/src/routes/customer.js, schema.sql, db.js, config.js, .env.example, server/test/followup.test.js,
   guest.test.js, client/src/admin/Admin.jsx, content/site.js, ui.css, demo/api-demo.js, tests-e2e/qa_suite.py.
+
+## Smooth scrolling, minimal transitions (20 Nov 2026) — owner: "glitches and lag while scrolling … smooth minimal transitions"
+- **Found** (phone size, processor slowed 4×, screenshots taken during a fast scroll): the scripts kept up (no long
+  tasks, no layout jumps), but whole blocks were still half-faded while scrolling: every section, card and product tile
+  rose 16–32 px over 0.6 s with up to 0.4 s of stagger, so content looked washed out or missing. The sticky header also
+  blurred the page behind it on every scroll frame, which is slow on phone graphics.
+- **Changed:** section entrances are a 350 ms fade with an 8 px rise, at most 3 × 40 ms apart, and start a quarter
+  screen before the block arrives (they are done when it is read); the 25 product tiles and the Instagram pictures
+  appear without animation; the header's scrolled background is plain cream (97%) instead of a blur; the "View
+  options" label animates only opacity and transform; pages fade in over 180 ms when you move between them (opacity
+  only, no waiting). Reduced-motion settings still turn movement off.
+- **Result:** in the same fast-scroll filmstrip the content is solid in every frame (before: faded blocks in 9 of 16).
+  Scrolling stays at 60 frames per second with no long tasks or layout shifts on a slowed phone. Browser checks 94/94.
+- Files: client/src/motion.js, pages/Home.jsx, components/Layout.jsx, ui.css, CLAUDE.md, docs/DECISIONS.md.

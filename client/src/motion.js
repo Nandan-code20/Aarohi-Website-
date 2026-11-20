@@ -14,17 +14,18 @@ export function useRise() {
   });
 }
 
-// Section entrance (taste skill: heading, then text, then picture, 60–90 ms apart, rising 16–32 px, once).
-// Reduced motion: a short fade with no travel.
+// Section entrance, kept minimal (20 Nov 2026, owner: "glitches and lag while scrolling … smooth minimal
+// transitions"): a 350 ms fade with an 8 px rise, at most 3 steps of 40 ms apart, once. It starts while the block is
+// still a quarter of a screen below the fold, so it has finished by the time it is read; before, 0.6 s fades with up to
+// 0.4 s of stagger left sections half-faded during a quick scroll. Repeated items (the product grid, Instagram) do not
+// use it: they are simply there. Reduced motion: a short fade with no travel.
 export function useReveal() {
   const reduce = useReducedMotion();
-  return (i = 0, distance = 24) => ({
-    initial: { opacity: 0, ...(reduce ? {} : { transform: `translateY(${distance}px)` }) },
+  return (i = 0) => ({
+    initial: { opacity: 0, ...(reduce ? {} : { transform: 'translateY(8px)' }) },
     whileInView: { opacity: 1, ...(reduce ? {} : { transform: 'translateY(0px)' }),
-      transition: { duration: reduce ? 0.2 : 0.6, ease: EASE, delay: reduce ? 0 : i * 0.08 } },   // website.zip staggers by 80 ms
-    // starts just before the section scrolls into view (not when a fifth of it is already on screen), so fast
-    // scrolling on a slow phone never shows empty patches waiting to fade in
-    viewport: { once: true, amount: 0, margin: '0px 0px 15% 0px' },
+      transition: { duration: reduce ? 0.2 : 0.35, ease: EASE, delay: reduce ? 0 : Math.min(i, 3) * 0.04 } },
+    viewport: { once: true, amount: 0, margin: '0px 0px 25% 0px' },
   });
 }
 

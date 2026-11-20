@@ -113,7 +113,7 @@ export default function Home() {
           ) : (
             <ul className="floor">
               {shown.map((p, i) => (
-                <motion.li key={p.slug} className="card" {...reveal(i % 4, 18)}>
+                <li key={p.slug} className="card">
                   <Link to={`/product/${p.slug}`} state={fabric || colour ? { fabric, colour } : undefined} className="tile" aria-labelledby={`t-${p.slug}`} aria-describedby={`d-${p.slug}`}>
                     <div className="pic imw">
                       {p.photo ? <Photo src={p.photo} srcSet={p.photo_srcset || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1080px) 33vw, 25vw" alt="" eager={i < 4} />
@@ -126,7 +126,7 @@ export default function Home() {
                       {(p.short_description || p.variants[0].short_description) && <p className="tile-desc" id={`d-${p.slug}`}>{p.short_description || p.variants[0].short_description}</p>}
                     </div>
                   </Link>
-                </motion.li>
+                </li>
               ))}
             </ul>
           )}
@@ -470,12 +470,12 @@ function InstagramSection({ reveal }) {
         </div>
         <ul className="ig-grid">
           {posts ? posts.map((p, i) => (
-            <motion.li key={p.id} {...reveal(i % 4, 16)}>
+            <li key={p.id}>
               <a href={p.permalink} target="_blank" rel="noopener" className="ig-post" aria-label={`${p.alt} (opens Instagram)`}>
                 <img src={p.image} alt="" width="480" height="480" loading="lazy" decoding="async" />
                 {p.video && <span className="ig-video" aria-hidden="true">▶</span>}
               </a>
-            </motion.li>
+            </li>
           )) : Array.from({ length: 8 }, (_, k) => <li key={k} className="ig-skel" aria-hidden="true" />)}
         </ul>
         <p className="ig-more"><a className="btn ghost" href={profile} target="_blank" rel="noopener">Follow @{instagram} on Instagram</a></p>

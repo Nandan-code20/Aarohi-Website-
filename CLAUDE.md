@@ -85,7 +85,9 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Motion: only `transform`/`opacity`; UI motion ≤ 300 ms with ease-out (`EASE` in `motion.js`); section reveals once on scroll;
   hover effects only under `(hover: hover) and (pointer: fine)`; no `transition: all`, no `ease-in`, no `scale(0)`.
   **Reduced motion:** `MotionConfig reducedMotion="user"` + `useRise/useReveal/useSettle` drop transforms and keep short fades; CSS drops transforms.
-- High-frequency things (page change, nav, admin tables) are instant. Admin is quiet: table rows, no decoration.
+- Section reveals (`useReveal`): 350 ms fade + 8 px rise, ≤ 3 × 40 ms stagger, start 25% below the fold; never on repeated
+  items (product grid, Instagram). No `backdrop-filter` on scrolling/sticky things. (Owner, 20 Nov 2026: smooth, minimal.)
+- High-frequency things (nav, admin tables) are instant; page changes only fade in over 180 ms (opacity, `.page-in`). Admin is quiet: table rows, no decoration.
 - Contrast ≥ 4.5:1; real lists/labels; focus rings visible; skip link.
 - No third-party requests from the visitor's browser before they opt in or click: Instagram pictures are copied to our
   server (lib/instagram.js); Google Analytics only after consent; the Google map only after "Show map"; fonts are self-hosted.
