@@ -17,6 +17,7 @@ import { fullCatalogueSpec, originalCatalogueSpec } from '../catalogue/catalogue
 import { asset } from '../base.js';
 
 const CATEGORIES = ['Bags & Pouches', 'Tech Accessories', 'Stationery', 'Home & Living', 'Gift Combos'];
+const FIRST_PIECES = 8;   // pieces shown before "Show all" (no filter or search)
 const BUDGETS = [['Any budget', () => true], ['Under ₹300', (p) => p.price_from < 300], ['₹300 to ₹700', (p) => p.price_from >= 300 && p.price_from <= 700], ['Above ₹700', (p) => p.price_from > 700]];
 
 const SORTS = [['rel', 'Sort: Recommended'], ['az', 'Name: A–Z'], ['pa', 'Price: low to high'], ['pd', 'Price: high to low']];
@@ -42,6 +43,10 @@ export default function Home() {
   const [fabric, setFabric] = useState('');
   const [colour, setColour] = useState('');
   const [sort, setSort] = useState('rel');
+  // Owner, 20 Nov 2026: the first 8 pieces, then "Show all 25 pieces" (the page was ~21,000 px tall on a phone).
+  // Any filter or search shows every match. Once opened the full list stays open for this visit (sessionStorage),
+  // so Back from the 20th product lands where the visitor was.
+  const [showAll, setShowAll] = useState(() => { try { return sessionStorage.getItem('aarohi.showAll') === '1'; } catch { return false; } });
   const [cat_, setCatalogue] = useState(null); // {spec, downloadOnly}
   const openCatalogue = (downloadOnly) => products && setCatalogue({ spec: fullCatalogueSpec(products), downloadOnly, file: 'Aarohi-Catalogue-Today.pdf' });
   const openOriginal = (downloadOnly) => setCatalogue({ spec: originalCatalogueSpec(), downloadOnly, file: 'Aarohi-Catalogue-2026.pdf' });
@@ -54,7 +59,8 @@ export default function Home() {
       && (!occasion || (p.occasions || []).includes(occasion)) && (!(fabric || colour) || p.variants.some((v) => hasTags(v, fabric, colour)))
       && (!term || matches(p, term)));
     const by = { az: (a, b) => a.name.localeCompare(b.name), pa: (a, b) => a.price_from - b.price_from, pd: (a, b) => b.price_from - a.price_from }[sort];
-    return by ? [...list].sort(by) : list;
+    // "Recommended": the team's order, but pieces still waiting for a photo come last, so the first 8 are all pictures.
+    return by ? [...list].sort(by) : [...list.filter((p) => p.photo), ...list.filter((p) => !p.photo)];
   }, [products, cat, query, budget, occasion, fabric, colour, sort]);
   const cats = ['All', ...CATEGORIES.filter((c) => products && products.some((p) => p.category === c))];
   const tagsOf = (key) => (products ? [...new Set(products.flatMap((p) => p[key] || []))].sort((a, b) => a.localeCompare(b)) : []);
@@ -62,6 +68,13 @@ export default function Home() {
   const fabrics = tagsOf('fabrics');   // filled in Admin → Products (Fabric / Colour); each group stays hidden until used
   const colours = tagsOf('colours');
   const filtered = cat !== 'All' || budget || occasion || fabric || colour || query.trim() || sort !== 'rel';
+  const narrowed = cat !== 'All' || budget || occasion || fabric || colour || query.trim();
+  const limited = !showAll && !narrowed && shown.length > FIRST_PIECES;
+  const visible = limited ? shown.slice(0, FIRST_PIECES) : shown;
+  const openAll = () => {
+    setShowAll(true); try { sessionStorage.setItem('aarohi.showAll', '1'); } catch { /* private window: fine for this page */ }
+    requestAnimationFrame(() => document.querySelector(`#collection .floor > li:nth-child(${FIRST_PIECES + 1}) a`)?.focus({ preventScroll: true }));
+  };
   const clearAll = () => { setQuery(''); setCat('All'); setBudget(0); setOccasion(''); setFabric(''); setColour(''); setSort('rel'); };
   useEffect(() => { if (query.trim()) document.getElementById('collection')?.scrollIntoView({ block: 'start' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,7 +115,7 @@ export default function Home() {
             <select id="fSort" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             {filtered && <button type="button" className="btn ghost small" onClick={clearAll}>Clear all</button>}
           </div>
-          <p className="resbar" role="status">{products ? `Showing ${shown.length} of ${products.length} pieces${query.trim() ? ` for “${query.trim()}”` : ''}` : ''}</p>
+          <p className="resbar" role="status">{products ? `Showing ${visible.length} of ${limited ? shown.length : products.length} pieces${query.trim() ? ` for “${query.trim()}”` : ''}` : ''}</p>
 
           {productsError ? (
             <div className="empty"><p>{productsError}</p><button className="btn ghost" onClick={loadProducts}>Try again</button></div>
@@ -111,8 +124,9 @@ export default function Home() {
           ) : shown.length === 0 ? (
             <div className="empty"><p>Nothing matches{query ? ` “${query}”` : ' these choices'}{cat !== 'All' ? ` in ${cat}` : ''}{[fabric, colour].filter(Boolean).length ? ` (${[fabric, colour].filter(Boolean).join(', ')})` : ''}.</p><button className="btn ghost" onClick={clearAll}>Show everything</button></div>
           ) : (
+            <>
             <ul className="floor">
-              {shown.map((p, i) => (
+              {visible.map((p, i) => (
                 <li key={p.slug} className="card">
                   <Link to={`/product/${p.slug}`} state={fabric || colour ? { fabric, colour } : undefined} className="tile" aria-labelledby={`t-${p.slug}`} aria-describedby={`d-${p.slug}`}>
                     <div className="pic imw">
@@ -129,6 +143,8 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            {limited && <div className="show-all"><button type="button" className="btn ghost" onClick={openAll}>Show all {shown.length} pieces</button></div>}
+            </>
           )}
         </section>
 

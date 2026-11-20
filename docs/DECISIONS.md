@@ -186,3 +186,7 @@ Owner: "i found some glitches and lag while scrolling fix this and apply smooth 
 Section entrances are now short and small (350 ms, 8 px); the product grid and Instagram pictures no longer animate
 in; the sticky header has no blur; pages fade in over 180 ms (this relaxes the earlier "page change is instant" rule:
 nothing waits for the fade).
+
+## 20 Nov 2026 — home page collection
+Owner: show the first 8 products with "Show all 25 pieces"; filters, search and sort keep working on all; a filter
+or search shows every match. Pieces without a photo go last in the default order.

@@ -85,13 +85,28 @@ with sync_playwright() as p:
 
     # ---------- 1. every page loads ----------
     ctx, pg = new_page(browser)
-    @check('Pages', 'Home loads with title, one h1 and 25 products')
+    @check('Pages', 'Home loads with title, one h1, the first 8 of 25 products and "Show all 25 pieces"')
     def _():
         pg.goto(BASE + '/'); pg.wait_for_load_state('networkidle')
         expect(pg).to_have_title(re.compile('Aarohi'))
         assert pg.locator('h1').count() == 1, 'h1 count %d' % pg.locator('h1').count()
+        expect(pg.locator('.floor > li')).to_have_count(8); expect(pg.locator('.resbar')).to_have_text('Showing 8 of 25 pieces')
+        pg.get_by_role('button', name='Show all 25 pieces').click()
         expect(pg.locator('.floor > li')).to_have_count(25)
-        return f'{pg.locator(".floor > li").count()} tiles'
+        expect(pg.locator('.floor > li').nth(8).locator('a')).to_be_focused()       # keyboard users carry on at piece 9
+        pg.reload(); pg.wait_for_load_state('networkidle'); expect(pg.locator('.floor > li')).to_have_count(25)   # stays open this visit
+        return '8 → 25 tiles; stays open after reload'
+    _()
+    @check('Home', 'A filter or search shows every match even before "Show all"; sorting alone keeps 8')
+    def _():
+        c2, p2 = new_page(browser, 390, 844); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle')
+        expect(p2.locator('.floor > li')).to_have_count(8)
+        p2.get_by_label('Sort').select_option('pa'); expect(p2.locator('.floor > li')).to_have_count(8)
+        p2.get_by_role('button', name='Bags & Pouches').first.click(); n = p2.locator('.floor > li').count(); assert n > 8, n
+        expect(p2.get_by_role('button', name=re.compile('^Show all'))).to_have_count(0)
+        p2.get_by_role('button', name='Clear all').click(); expect(p2.locator('.floor > li')).to_have_count(8)
+        p2.get_by_label('Search the collection').fill('pouch'); n2 = p2.locator('.floor > li').count()
+        c2.close(); return f'category: {n} pieces, search "pouch": {n2}'
     _()
     @check('Pages', 'All 25 product pages open with price, SKU and actions')
     def _():
@@ -496,7 +511,7 @@ with sync_playwright() as p:
         sec = pg.locator('section', has=pg.get_by_role('heading', name='Bookmark'))
         sec.locator('.group-title').get_by_role('button', name='Publish').click(); expect(pg.locator('.toast').last).to_contain_text('published')
         sec.locator('tbody').get_by_role('button', name='Publish').click(); expect(pg.locator('.toast').last).to_contain_text('AAR-055 published')
-        pg.goto(BASE + '/'); expect(pg.get_by_role('heading', name='Bookmark')).to_be_visible()
+        pg.goto(BASE + '/'); pg.get_by_label('Search the collection').fill('Bookmark'); expect(pg.get_by_role('heading', name='Bookmark')).to_be_visible()
         return 'AAR-055 · AAR-BKM-PT-055 live'
     _()
     @check('Admin', 'Price change shows on the product page and in the change log')

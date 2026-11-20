@@ -489,3 +489,17 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   in a terminal.
 - Files: server/scripts/launch-check.js, backup-report.js, create-admin.js, server/package.json, server/test/launch.test.js,
   deploy/aarohi.cron, run.sh, update.sh, docs/DEPLOYMENT.md, LAUNCH-CHECKLIST.md, CONFIRM-CONTENT.md, CLAUDE.md.
+
+## Home page: the first 8 pieces, then "Show all 25 pieces" (20 Nov 2026) — owner: "make the home page much shorter on phones"
+- The collection shows the first 8 pieces with a **Show all 25 pieces** button under them. Any filter (category,
+  budget, occasion, fabric, colour) or a search shows every match; sorting alone keeps the first 8. The line above
+  says "Showing 8 of 25 pieces". After "Show all" the keyboard focus moves to piece 9, and the full list stays open
+  for the rest of the visit (sessionStorage), so Back from a product lands in the same place.
+- In the default order, pieces still waiting for a photo (Vanity Pouch, Lunch Bag, Card Holder, Thorana) now come
+  after the others, so the first 8 are all pictures (before, Vanity Pouch was 8th). Other sort orders are unchanged.
+- Page height: phone 19,930 → 17,276 px (13% shorter), tablet 19,251 → 14,922 px (22%), desktop 12,144 → 10,049 px
+  (17%). On phones the grid is two columns, so the 17 hidden pieces were only about 2,650 px; the rest of the
+  height is the other sections (featured products 3.4 screens, community 2.9, story and contact 2.2 each).
+- Browser checks: new checks for the button, the count line, focus, staying open, filters/search showing every match
+  and sort keeping 8; the admin "publish → on the home page" check now searches for the new piece.
+- Files: client/src/pages/Home.jsx, ui.css, tests-e2e/qa_suite.py.

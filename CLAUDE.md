@@ -17,7 +17,7 @@ npm start                                     # http://localhost:3000/aarohi  (s
 npm test                                      # node:test + supertest, 69 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
-Browser checks: `sh tests-e2e/run.sh` (94 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
+Browser checks: `sh tests-e2e/run.sh` (95 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
 
 **Definition of done for every task:** `npm test` passes in `server/`, `npm run build` passes in `client/`,
 tests added/updated, `CHANGELOG.md` updated, one commit with a clear message.
