@@ -503,3 +503,12 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - Browser checks: new checks for the button, the count line, focus, staying open, filters/search showing every match
   and sort keeping 8; the admin "publish → on the home page" check now searches for the new piece.
 - Files: client/src/pages/Home.jsx, ui.css, tests-e2e/qa_suite.py.
+
+## Featured products two per row on phones (20 Nov 2026) — owner: "yes" (to the next cut in page height)
+- Up to 620 px wide, the four featured pieces sit two per row instead of one under another: same cards, photos and
+  colours; tighter padding, a two-line description, "Available now" above a full-width Enquire button (44 px tall).
+  Below 340 px (folding phones) the category label on the photo is hidden (it wrapped over the picture).
+- Phones now load half-width featured photos instead of full-width ones (`sizes`), so less to download.
+- Featured section on a phone: 2,842 → 1,185 px. Home page on a phone (390 px): 19,930 px before the two changes
+  today → 15,603 px now (22% shorter, about 18.5 screens).
+- Files: client/src/pages/Home.jsx, ui.css.

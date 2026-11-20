@@ -318,7 +318,7 @@ function ProductCard({ p }) {
   return (
     <article className="product-card">
       <Link to={to} className="product-media" tabIndex={-1} aria-hidden="true">
-        <Photo src={p.photo} srcSet={p.photo_srcset || undefined} sizes="(max-width: 620px) 100vw, (max-width: 1024px) 50vw, 25vw" alt="" />
+        <Photo src={p.photo} srcSet={p.photo_srcset || undefined} sizes="(max-width: 1024px) 50vw, 25vw" alt="" />
         <span className="product-tag">{p.category}</span>
       </Link>
       <div className="product-body">
