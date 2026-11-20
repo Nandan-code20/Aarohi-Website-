@@ -11,9 +11,10 @@ Lives at `www.dsfindia.org/aarohi` next to DSF's WordPress site (fallback: `aaro
 cd client && npm ci && npm run build          # builds for /aarohi/ into client/dist (VITE_BASE=/ for a subdomain)
 cd server && npm ci && cp .env.example .env
 npm run seed                                  # only on an empty database (refuses to run twice)
-npm run create-admin -- admin123@gmail.com 'admin@123'
+npm run create-admin -- admin123@gmail.com 'admin@123'   # local only; refused with NODE_ENV=production
+npm run launch-check                          # what must be fixed before going live (docs/LAUNCH-CHECKLIST.md)
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 63 tests, temp DB per file
+npm test                                      # node:test + supertest, 69 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `sh tests-e2e/run.sh` (94 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.

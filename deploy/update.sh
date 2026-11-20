@@ -69,6 +69,8 @@ fi
 ls -1d "$ROOT"/releases/*/ 2>/dev/null | sed 's:/$::' | sort -r | tail -n +$((KEEP_RELEASES + 1)) | while read -r old; do
   [ "$(readlink -f "$ROOT/current")" = "$old" ] || rm -rf "$old"
 done
+# keep the backup timetable (and the backup e-mails) in step with this version
+if [ -f "$REL/deploy/aarohi.cron" ] && ! cmp -s "$REL/deploy/aarohi.cron" /etc/cron.d/aarohi; then install -o root -g root -m 644 "$REL/deploy/aarohi.cron" /etc/cron.d/aarohi && echo "Backup timetable updated (/etc/cron.d/aarohi)."; fi
 echo "Live: $(basename "$REL")  ($HEALTH answers)"
 if [ -n "$DB_FILE" ] && ! sudo -u aarohi -H sh -c "cd '$REL/server' && node -e \"process.exit(require('better-sqlite3')('$DB_FILE',{readonly:true}).prepare('SELECT COUNT(*) FROM products').pluck().get()>0?0:1)\"" 2>/dev/null; then
   echo "The shop is empty. First time only:  sudo sh $ROOT/current/deploy/run.sh seed"

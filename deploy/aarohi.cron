@@ -1,3 +1,7 @@
-# Daily backup of the Aarohi database and uploaded files at 02:17. Installed to /etc/cron.d/aarohi by deploy/install.sh.
-# Result in the system log: journalctl -t aarohi-backup
+# Installed to /etc/cron.d/aarohi by deploy/install.sh. Results in the system log: journalctl -t aarohi-backup
+# Daily backup of the Aarohi database and uploaded files at 02:17.
 17 2 * * * aarohi /bin/sh /opt/aarohi/current/deploy/backup.sh 2>&1 | logger -t aarohi-backup
+# Every morning at 06:47: e-mail the team (NOTIFY_EMAIL) only if the backup is missing, old or damaged.
+47 6 * * * aarohi cd /opt/aarohi/current/server && /usr/bin/node scripts/backup-report.js --only-problems 2>&1 | logger -t aarohi-backup
+# Mondays at 08:43: a short "backups are working" report, so silence never hides a broken mailer.
+43 8 * * 1 aarohi cd /opt/aarohi/current/server && /usr/bin/node scripts/backup-report.js 2>&1 | logger -t aarohi-backup

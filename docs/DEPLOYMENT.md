@@ -77,10 +77,16 @@ It builds the website for the chosen address, installs the server's libraries, b
 second time on), switches to the new version and checks that it answers. The first time it also says:
 ```bash
 sudo sh /opt/aarohi/current/deploy/run.sh seed
-sudo sh /opt/aarohi/current/deploy/run.sh create-admin <real admin e-mail> '<temporary password>'
+sudo sh /opt/aarohi/current/deploy/run.sh create-admin <real admin e-mail>
 ```
-Run those two once: they fill the shop from the master spreadsheet and create the first admin (who must choose a new
-password at the first login).
+Run those two once: they fill the shop from the master spreadsheet and create the first admin. `create-admin` asks
+for a temporary password (12+ characters; it is not shown and does not stay in the shell history); the admin chooses
+their own at the first login. On the live server it refuses the test login `admin123@gmail.com` / `admin@123` and
+test addresses. **Start from this fresh database: never copy `server/data` from a test computer** (it holds test
+accounts and enquiries).
+
+Then run `sudo sh /opt/aarohi/current/deploy/run.sh launch-check` and work through docs/LAUNCH-CHECKLIST.md until
+it says "Nothing to fix".
 
 Check: `curl http://127.0.0.1:3000/aarohi/api/health` (address A) or `curl http://127.0.0.1:3000/api/health` (B)
 shows `{"ok":true}`.
@@ -162,7 +168,8 @@ RequestHeader set X-Forwarded-Proto "https"
 | Restart after changing `/etc/aarohi/aarohi.env` | `sudo systemctl restart aarohi` |
 | Install a new version | `sudo sh deploy/update.sh <new zip>` (from any folder with the new zip unpacked, or give the zip) |
 | Go back to the previous version by hand | `ls /opt/aarohi/releases`, then `sudo ln -sfn /opt/aarohi/releases/<older> /opt/aarohi/current && sudo systemctl restart aarohi` |
-| Another admin | `sudo sh /opt/aarohi/current/deploy/run.sh create-admin <e-mail> '<temporary password>'` (or Admin → Team) |
+| Another admin | `sudo sh /opt/aarohi/current/deploy/run.sh create-admin <e-mail>` (asks for a temporary password; or Admin → Team) |
+| Is everything ready / still right? | `sudo sh /opt/aarohi/current/deploy/run.sh launch-check` |
 | Backup now | `sudo sh /opt/aarohi/current/deploy/run.sh backup` |
 | Server security updates | `sudo apt update && sudo apt upgrade -y` monthly (or enable `unattended-upgrades`) |
 
@@ -175,6 +182,10 @@ new versions only ever add columns, so going back is safe.
 - Every night at 02:17 `deploy/backup.sh` makes a checked copy of the database in `/var/backups/aarohi/db`
   (one file per run, kept 14 days; change with `BACKUP_KEEP_DAYS`) and mirrors the photos and private pictures to
   `/var/backups/aarohi/files`. Every update also backs up the database first. Result: `journalctl -t aarohi-backup`.
+- **The team is told** (to `NOTIFY_EMAIL`, once e-mail works): every morning at 06:47 only if the newest copy is missing,
+  more than 26 hours old or damaged ("Aarohi backups: PROBLEM"), and every Monday at 08:43 a short "Aarohi backups: OK"
+  report, so silence never hides a broken mailer. Send one now: `sudo sh /opt/aarohi/current/deploy/run.sh backup-report`.
+  (`update.sh` installs the timetable in /etc/cron.d/aarohi whenever it changes.)
 - **Also copy `/var/backups/aarohi` off the VPS** (a backup on the same disk does not survive losing the VPS):
   e.g. the provider's weekly snapshot feature, or `rclone` to Google Drive / S3, or `scp` to another computer.
   Keep these copies private: they contain customers' names, e-mails, phone numbers and pictures.

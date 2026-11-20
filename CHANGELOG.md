@@ -468,3 +468,24 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - **Result:** in the same fast-scroll filmstrip the content is solid in every frame (before: faded blocks in 9 of 16).
   Scrolling stays at 60 frames per second with no long tasks or layout shifts on a slowed phone. Browser checks 94/94.
 - Files: client/src/motion.js, pages/Home.jsx, components/Layout.jsx, ui.css, CLAUDE.md, docs/DECISIONS.md.
+
+## Launch readiness (20 Nov 2026) — owner: "fix the changes which you can" (recommendations 19, 23, 26, 27)
+- **27. `npm run launch-check`** (on the server: `deploy/run.sh launch-check`): a read-only list of what is ready (OK),
+  what must be fixed before going live (FIX, exit code 1) and what to look at (LOOK): production settings (https
+  address, secure cookies, nginx settings), real e-mail and SMS, contact number, published products and those without
+  a photo, admin accounts (the test login `admin123@gmail.com` and test addresses are a FIX), leftover test
+  accounts/enquiries/requests, privacy policy approval, unconfirmed wording, and the age of the newest backup.
+- **27. `create-admin`** asks for the password without showing it when none is given (so it is not kept in the shell
+  history), and with `NODE_ENV=production` refuses the test login, test addresses and passwords under 12 characters.
+  docs/DEPLOYMENT.md now says to start the live site from a fresh database, never a copy of a test one.
+- **23. Backup e-mails** (`scripts/backup-report.js`, new lines in `deploy/aarohi.cron`): every morning at 06:47 the
+  team (`NOTIFY_EMAIL`) is e-mailed only if the newest database copy is missing, over 26 hours old or damaged; every
+  Monday at 08:43 a short "Aarohi backups: OK" report. `deploy/update.sh` now installs the timetable when it changes.
+- **26 and 19. docs/LAUNCH-CHECKLIST.md** (step by step to going live, including a 10-minute test on a real phone)
+  and **docs/CONFIRM-CONTENT.md** (a tick-list for DSF: 15 claims to confirm, answers to write, the Travel Kit price,
+  four photos).
+- Tests: server 69 (new `launch.test.js`: launch-check on test vs live settings, test data and old backups found;
+  create-admin refusals; backup report quiet/OK/problem cases; deploy timetable). The hidden password prompt was tried
+  in a terminal.
+- Files: server/scripts/launch-check.js, backup-report.js, create-admin.js, server/package.json, server/test/launch.test.js,
+  deploy/aarohi.cron, run.sh, update.sh, docs/DEPLOYMENT.md, LAUNCH-CHECKLIST.md, CONFIRM-CONTENT.md, CLAUDE.md.
