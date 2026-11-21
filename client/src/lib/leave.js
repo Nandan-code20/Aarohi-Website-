@@ -33,3 +33,9 @@ export function openOutside(url) {
   window.open(url, '_blank', 'noopener,noreferrer');   // with noopener the browser returns null even when the tab opened
   return true;
 }
+
+// "Don't ask again during this visit" (owner, 21 Nov 2026): remembered until the browser tab or window is closed
+// (sessionStorage); after that, outside links still open in a new tab, just without the notice.
+const KEY = 'aarohi.leaveOk';
+export function skipNotice() { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } }
+export function setSkipNotice(on) { try { if (on) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY); } catch { /* private window: ask each time */ } }

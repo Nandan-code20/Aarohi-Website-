@@ -552,3 +552,15 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   "leaving the website" notice). On phones up to about 400 px wide the longer label wraps onto two lines instead of
   pushing the page sideways (checked at 280–1280 px). Browser checks 101/101.
 - Files: client/src/pages/Info.jsx, ui.css, tests-e2e/qa_suite.py.
+
+## Two follow-ups (21 Nov 2026) — owner: "2&3"
+- **Leaving notice: "Don't ask again during this visit".** A tick-box in the notice; with it ticked, Continue is
+  remembered until the browser tab or window is closed (sessionStorage), and later outside links open a new tab
+  straight away (still never inside the website). A new visit asks again. `lib/leave.js` (skipNotice / setSkipNotice).
+- **Admin → Add: straight on to the first variant.** After "Add a new product" succeeds, the product list reloads,
+  the new product is chosen in "Add a variant", that form jumps into view (instantly, as admin pages do) and the
+  cursor waits in "Variant name shown to customers"; a line says "Adding the first variant of …".
+- Browser checks 102/102 (new: the tick-box, a second link opening without the notice and a new visit asking again;
+  the jump to the variant form with the product chosen). The registration check now waits for the error messages
+  instead of reading them while the form was still waiting for the answer (it failed once that way).
+- Files: client/src/lib/leave.js, components/LeaveDialog.jsx, admin/Admin.jsx, ui.css, tests-e2e/qa_suite.py.

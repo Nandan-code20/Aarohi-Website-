@@ -688,3 +688,5 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
 
 /* About: "Know more about Dream School Foundation" is long; on narrow phones it wraps instead of widening the page. */
 .know-more { white-space: normal; max-width: 100%; text-align: center; }
+.leave-skip { align-items: center; gap: 10px; }
+.leave-skip input { width: 20px; height: 20px; flex: none; }

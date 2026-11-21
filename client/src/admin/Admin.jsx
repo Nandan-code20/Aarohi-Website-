@@ -308,8 +308,15 @@ function Add({ data, codes, reload }) {
     try {
       const r = await api('/admin/products', { method: 'POST', body: { name: p.name, category: p.category, subcategory: p.subcategory || null,
         sku_prefix: [p.type, p.modifier].filter(Boolean).join('-'), option_axes: p.option_axes.split(',').map((s) => s.trim()).filter(Boolean), status: p.status } });
-      notify(`Product “${r.product.name}” created. Now add its first variant.`); setP({ ...p, name: '' }); reload();
-      setV({ ...v, product: r.product.slug });
+      notify(`Product “${r.product.name}” created. Now add its first variant.`); setP({ ...p, name: '' });
+      // owner, 21 Nov 2026: go straight on to its first variant — the new product is chosen in "Add a variant" (once
+      // the list has it), that form is brought into view and the cursor waits in its first box
+      await reload();
+      setV((x) => ({ ...x, product: r.product.slug, options: {} }));
+      requestAnimationFrame(() => {
+        document.getElementById('add-variant')?.scrollIntoView({ block: 'start', behavior: 'instant' });   // admin: no smooth scroll
+        document.getElementById('vd')?.focus({ preventScroll: true });
+      });
     } catch (err) { notify(err.message, 'bad'); }
   }
 
@@ -341,8 +348,9 @@ function Add({ data, codes, reload }) {
         <div><button className="btn secondary">Create product</button></div>
       </form>
 
-      <form className="panel" onSubmit={addVariant}>
+      <form className="panel" id="add-variant" onSubmit={addVariant}>
         <h2 style={{ fontSize: '1.375rem' }}>Add a variant</h2>
+        {prod && prod.variants.length === 0 && <p className="form-ok" role="status">Adding the first variant of <strong>{prod.name}</strong>.</p>}
         {data && <TagLists products={data.products} />}
         <p className="small">The Product ID and SKU are created automatically when you save.</p>
         <div className="grid2">

@@ -201,3 +201,5 @@ or search shows every match. Pieces without a photo go last in the default order
 - DSF links: "← Dream School Foundation" removed from the top bar and phone menu only; footer badge/link stay;
   "Know more" button on About.
 - Admin: Log out button; "Add a new product" before "Add a variant". Product page: no "No online payment…" line.
+- 21 Nov 2026 (later): the leaving notice has "Don't ask again during this visit"; after adding a product, Admin goes
+  straight on to its first variant.

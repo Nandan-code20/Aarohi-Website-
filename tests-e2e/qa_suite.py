@@ -118,6 +118,20 @@ with sync_playwright() as p:
         expect(pg.get_by_role('dialog')).to_have_count(0)
         return 'DSF, WhatsApp; internal links untouched'
     _()
+    @check('Pages', '"Don\'t ask again during this visit": later outside links open a new tab without the notice; a new visit asks again')
+    def _():
+        c2, p2 = new_page(browser); p2.goto(BASE + '/about')
+        p2.locator('.wa-float').click(); d = p2.get_by_role('dialog')
+        d.get_by_label('Don’t ask again during this visit').check()
+        with c2.expect_page() as t1: d.get_by_role('button', name=re.compile('^Continue')).click()
+        t1.value.close()
+        with c2.expect_page() as t2: p2.get_by_role('link', name='Know more about Dream School Foundation', exact=True).click()
+        t2.value.close(); expect(p2.get_by_role('dialog')).to_have_count(0); expect(p2).to_have_url(re.compile('/about$'))
+        c2.close()
+        c3, p3 = new_page(browser); p3.goto(BASE + '/about'); p3.locator('.wa-float').click()
+        expect(p3.get_by_role('dialog')).to_be_visible(); c3.close()
+        return 'second link opened directly; new visit asks again'
+    _()
     @check('Pages', 'Collection: the first 8 of 25, "Show all 25 pieces", then "Show less" back to 8')
     def _():
         pg.goto(BASE + '/collection'); pg.wait_for_load_state('networkidle')
@@ -370,6 +384,7 @@ with sync_playwright() as p:
         expect(pg.locator('.field .err').first).to_be_visible()
         pg.get_by_label('Full name').fill('Q'); pg.get_by_label('E-mail').fill('not-an-email'); pg.get_by_label('Mobile number').fill('123')
         pg.get_by_label('Password').fill('short'); pg.get_by_role('button', name='Create account').click()
+        expect(pg.locator('.field .err').nth(2)).to_be_visible()   # errors are cleared on submit and come back with the answer
         errs = pg.locator('.field .err').all_inner_texts(); assert len(errs) >= 3, errs
         assert pg.get_by_label('Password').get_attribute('aria-invalid') == 'true'
         return '; '.join(errs)[:160]
@@ -541,6 +556,11 @@ with sync_playwright() as p:
         pg.get_by_label('Name', exact=True).fill('Bookmark'); pg.get_by_label('Category', exact=True).fill('Stationery')
         pg.get_by_label('Product type code').select_option('BKM'); pg.get_by_role('button', name='Create product').click()
         expect(pg.locator('.toast').last).to_contain_text('Bookmark')
+        # straight on to its first variant: product chosen, form in view, cursor in the first box
+        expect(pg.get_by_label('Variant name shown to customers')).to_be_focused()
+        expect(pg.locator('#vp option:checked')).to_have_text('Bookmark')
+        expect(pg.locator('#add-variant')).to_contain_text('Adding the first variant of Bookmark')
+        top = pg.evaluate("document.getElementById('add-variant').getBoundingClientRect().top"); assert 0 <= top < 260, f'variant form not in view (top {top})'
         pg.get_by_label('Variant name shown to customers').fill('Hand painted'); pg.get_by_label('Design', exact=True).fill('Hand painted')
         pg.get_by_label('Design code (SKU)').select_option('PT'); pg.get_by_label('Price (₹)').fill('60')
         expect(pg.get_by_text('AAR-BKM-PT-055')).to_be_visible()
