@@ -546,3 +546,9 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   client/src/components/HeroSlideshow.jsx, LeaveDialog.jsx, Layout.jsx; lib/leave.js; pages/Collection.jsx (new),
   Home.jsx, Info.jsx, Product.jsx, enquire.js, Corporate.jsx, CustomOrders.jsx, Wishlist.jsx; admin/Admin.jsx;
   App.jsx; ui.css; demo/api-demo.js; tests-e2e/qa_suite.py, responsive_sweep.py, analytics_check.cjs.
+
+## About: button renamed (21 Nov 2026) — owner: "change the button name … to know more about dream school foundation"
+- The About page button now reads **Know more about Dream School Foundation** (still opens www.dsfindia.org after the
+  "leaving the website" notice). On phones up to about 400 px wide the longer label wraps onto two lines instead of
+  pushing the page sideways (checked at 280–1280 px). Browser checks 101/101.
+- Files: client/src/pages/Info.jsx, ui.css, tests-e2e/qa_suite.py.

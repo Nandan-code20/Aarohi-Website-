@@ -108,7 +108,7 @@ with sync_playwright() as p:
     _()
     @check('Pages', 'Leaving the website: About → "Know more" asks first, then opens DSF in a new tab; "Stay" keeps you; inside links do not ask')
     def _():
-        pg.goto(BASE + '/about'); pg.get_by_role('link', name=re.compile('^Know more')).click()
+        pg.goto(BASE + '/about'); pg.get_by_role('link', name='Know more about Dream School Foundation', exact=True).click()
         expect(pg.get_by_role('dialog')).to_contain_text('dsfindia.org opens in a new tab')
         tab = leave_continue(pg, ctx); assert 'dsfindia.org' in tab.url or tab.url.startswith('chrome-error'), tab.url
         tab.close(); expect(pg).to_have_url(re.compile('/about$'))
