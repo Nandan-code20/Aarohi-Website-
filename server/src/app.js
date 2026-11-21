@@ -80,7 +80,7 @@ function createApp({ limitScale = 1 } = {}) {
   site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/custom').admin(), require('./routes/feedback').admin(), require('./routes/team')());
 
   site.get('/sitemap.xml', (req, res) => {
-    const urls = ['', '/about', '/how-ordering-works', '/corporate-orders', '/custom-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];
+    const urls = ['', '/collection', '/about', '/how-ordering-works', '/corporate-orders', '/custom-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
       + urls.map((u) => `  <url><loc>${config.appUrl}${u}</loc></url>`).join('\n') + '\n</urlset>\n');
   });

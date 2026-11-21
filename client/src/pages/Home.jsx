@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ORG } from '../content/site.js';
-import { HERO, TRUST, STORY, FEATURED, CATEGORIES as CAT_TEXT, CRAFT, COMMUNITY, CONTACT, INSTAGRAM } from '../content/home.js';
+import { HERO, TRUST, STORY, FEATURED, CRAFT, COMMUNITY, CONTACT, INSTAGRAM } from '../content/home.js';
 import { useApp } from '../state.jsx';
 import { Photo } from '../components/bits.jsx';
 import { SkeletonCards } from '../components/Skeleton.jsx';
@@ -10,75 +10,19 @@ import { SkeletonCards } from '../components/Skeleton.jsx';
 import { useReveal, useRise } from '../motion.js';
 import { api, rupees } from '../api.js';
 import CatalogueViewer from '../catalogue/CatalogueViewer.jsx';
-import { hasTags, matches } from '../lib/search.js';
-import HeroSlideshow from '../components/HeroSlideshow.jsx';
+import HeroSlideshow, { HeroSmall, useSlides } from '../components/HeroSlideshow.jsx';
 import { FeedbackSection } from './Feedback.jsx';
+import { leave } from '../lib/leave.js';
 import { fullCatalogueSpec, originalCatalogueSpec } from '../catalogue/catalogue.js';
 import { asset } from '../base.js';
 
-const CATEGORIES = ['Bags & Pouches', 'Tech Accessories', 'Stationery', 'Home & Living', 'Gift Combos'];
-const FIRST_PIECES = 8;   // pieces shown before "Show all" (no filter or search)
-const BUDGETS = [['Any budget', () => true], ['Under ₹300', (p) => p.price_from < 300], ['₹300 to ₹700', (p) => p.price_from >= 300 && p.price_from <= 700], ['Above ₹700', (p) => p.price_from > 700]];
-
-const SORTS = [['rel', 'Sort: Recommended'], ['az', 'Name: A–Z'], ['pa', 'Price: low to high'], ['pd', 'Price: high to low']];
-
-// Fabric / Colour pills, same look and behaviour as the occasion filter; hidden while no product has a value.
-function TagFilter({ label, any, values, value, onChange }) {
-  if (!values.length) return null;
-  return (
-    <div className="fgroup" role="group" aria-label={label}>
-      <span className="flabel" aria-hidden="true">{label}</span>
-      <button type="button" className="pill" aria-pressed={!value} onClick={() => onChange('')}>{any}</button>
-      {values.map((o) => <button key={o} type="button" className="pill" aria-pressed={value === o} onClick={() => onChange(o)}>{o}</button>)}
-    </div>
-  );
-}
-
 export default function Home() {
-  const { products, productsError, loadProducts, query, setQuery } = useApp();
+  const { products } = useApp();
   const reveal = useReveal(); // sections below the first screen: heading, text, picture in turn
-  const [cat, setCat] = useState('All');
-  const [budget, setBudget] = useState(0);
-  const [occasion, setOccasion] = useState('');
-  const [fabric, setFabric] = useState('');
-  const [colour, setColour] = useState('');
-  const [sort, setSort] = useState('rel');
-  // Owner, 20 Nov 2026: the first 8 pieces, then "Show all 25 pieces" (the page was ~21,000 px tall on a phone).
-  // Any filter or search shows every match. Once opened the full list stays open for this visit (sessionStorage),
-  // so Back from the 20th product lands where the visitor was.
-  const [showAll, setShowAll] = useState(() => { try { return sessionStorage.getItem('aarohi.showAll') === '1'; } catch { return false; } });
   const [cat_, setCatalogue] = useState(null); // {spec, downloadOnly}
   const openCatalogue = (downloadOnly) => products && setCatalogue({ spec: fullCatalogueSpec(products), downloadOnly, file: 'Aarohi-Catalogue-Today.pdf' });
   const openOriginal = (downloadOnly) => setCatalogue({ spec: originalCatalogueSpec(), downloadOnly, file: 'Aarohi-Catalogue-2026.pdf' });
   const withPhoto = products ? products.filter((p) => p.photo).length : 0;
-
-  const shown = useMemo(() => {
-    if (!products) return [];
-    const term = query.trim();
-    const list = products.filter((p) => (cat === 'All' || p.category === cat) && BUDGETS[budget][1](p)
-      && (!occasion || (p.occasions || []).includes(occasion)) && (!(fabric || colour) || p.variants.some((v) => hasTags(v, fabric, colour)))
-      && (!term || matches(p, term)));
-    const by = { az: (a, b) => a.name.localeCompare(b.name), pa: (a, b) => a.price_from - b.price_from, pd: (a, b) => b.price_from - a.price_from }[sort];
-    // "Recommended": the team's order, but pieces still waiting for a photo come last, so the first 8 are all pictures.
-    return by ? [...list].sort(by) : [...list.filter((p) => p.photo), ...list.filter((p) => !p.photo)];
-  }, [products, cat, query, budget, occasion, fabric, colour, sort]);
-  const cats = ['All', ...CATEGORIES.filter((c) => products && products.some((p) => p.category === c))];
-  const tagsOf = (key) => (products ? [...new Set(products.flatMap((p) => p[key] || []))].sort((a, b) => a.localeCompare(b)) : []);
-  const occasions = tagsOf('occasions');
-  const fabrics = tagsOf('fabrics');   // filled in Admin → Products (Fabric / Colour); each group stays hidden until used
-  const colours = tagsOf('colours');
-  const filtered = cat !== 'All' || budget || occasion || fabric || colour || query.trim() || sort !== 'rel';
-  const narrowed = cat !== 'All' || budget || occasion || fabric || colour || query.trim();
-  const limited = !showAll && !narrowed && shown.length > FIRST_PIECES;
-  const visible = limited ? shown.slice(0, FIRST_PIECES) : shown;
-  const openAll = () => {
-    setShowAll(true); try { sessionStorage.setItem('aarohi.showAll', '1'); } catch { /* private window: fine for this page */ }
-    requestAnimationFrame(() => document.querySelector(`#collection .floor > li:nth-child(${FIRST_PIECES + 1}) a`)?.focus({ preventScroll: true }));
-  };
-  const clearAll = () => { setQuery(''); setCat('All'); setBudget(0); setOccasion(''); setFabric(''); setColour(''); setSort('rel'); };
-  useEffect(() => { if (query.trim()) document.getElementById('collection')?.scrollIntoView({ block: 'start' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pickCategory = (c) => { setCat(c); requestAnimationFrame(() => document.getElementById('collection')?.scrollIntoView({ block: 'start' })); };
 
   return (
     <>
@@ -86,68 +30,8 @@ export default function Home() {
       <TrustStrip />
       <Story products={products} reveal={reveal} />
       <Featured products={products} reveal={reveal} />
-      <CategoryCards products={products} reveal={reveal} onPick={pickCategory} />
 
       <div className="page home-shop">
-        <section id="collection" aria-labelledby="collection-title">
-          <div className="band-head">
-            <span className="eyebrow">The full collection</span>
-            <h2 id="collection-title">Every piece, ready to enquire</h2>
-          </div>
-          <div className="chips" role="group" aria-label="Category">
-            {cats.map((c) => <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
-          </div>
-          <div className="filters">
-            <div className="fgroup" role="group" aria-label="Budget">
-              <span className="flabel" aria-hidden="true">Budget</span>
-              {BUDGETS.map(([label], k) => <button key={label} type="button" className="pill" aria-pressed={budget === k} onClick={() => setBudget(k)}>{label}</button>)}
-            </div>
-            {occasions.length > 0 && (
-              <div className="fgroup" role="group" aria-label="Occasion">
-                <span className="flabel" aria-hidden="true">Occasion</span>
-                <button type="button" className="pill" aria-pressed={!occasion} onClick={() => setOccasion('')}>Any occasion</button>
-                {occasions.map((o) => <button key={o} type="button" className="pill" aria-pressed={occasion === o} onClick={() => setOccasion(o)}>{o}</button>)}
-              </div>
-            )}
-            <TagFilter label="Fabric" any="Any fabric" values={fabrics} value={fabric} onChange={setFabric} />
-            <TagFilter label="Colour" any="Any colour" values={colours} value={colour} onChange={setColour} />
-            <label className="visually-hidden" htmlFor="fSort">Sort</label>
-            <select id="fSort" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-            {filtered && <button type="button" className="btn ghost small" onClick={clearAll}>Clear all</button>}
-          </div>
-          <p className="resbar" role="status">{products ? `Showing ${visible.length} of ${limited ? shown.length : products.length} pieces${query.trim() ? ` for “${query.trim()}”` : ''}` : ''}</p>
-
-          {productsError ? (
-            <div className="empty"><p>{productsError}</p><button className="btn ghost" onClick={loadProducts}>Try again</button></div>
-          ) : !products ? (
-            <ul className="floor" aria-label="Loading the collection">{Array.from({ length: 8 }, (_, k) => <li key={k} className="card sk"><div className="skimg" /><i /><i /></li>)}</ul>
-          ) : shown.length === 0 ? (
-            <div className="empty"><p>Nothing matches{query ? ` “${query}”` : ' these choices'}{cat !== 'All' ? ` in ${cat}` : ''}{[fabric, colour].filter(Boolean).length ? ` (${[fabric, colour].filter(Boolean).join(', ')})` : ''}.</p><button className="btn ghost" onClick={clearAll}>Show everything</button></div>
-          ) : (
-            <>
-            <ul className="floor">
-              {visible.map((p, i) => (
-                <li key={p.slug} className="card">
-                  <Link to={`/product/${p.slug}`} state={fabric || colour ? { fabric, colour } : undefined} className="tile" aria-labelledby={`t-${p.slug}`} aria-describedby={`d-${p.slug}`}>
-                    <div className="pic imw">
-                      {p.photo ? <Photo src={p.photo} srcSet={p.photo_srcset || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1080px) 33vw, 25vw" alt="" eager={i < 4} />
-                        : <><img className="ph" src={asset('/img/aarohi-logo.png')} alt="" /><span className="soon">Photo coming soon</span></>}
-                      <span className="qvb" aria-hidden="true">View options</span>
-                    </div>
-                    <div className="meta b">
-                      <span className="cat">{p.category}</span>
-                      <h3 id={`t-${p.slug}`}>{p.name}</h3>
-                      {(p.short_description || p.variants[0].short_description) && <p className="tile-desc" id={`d-${p.slug}`}>{p.short_description || p.variants[0].short_description}</p>}
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {limited && <div className="show-all"><button type="button" className="btn ghost" onClick={openAll}>Show all {shown.length} pieces</button></div>}
-            </>
-          )}
-        </section>
-
         <section className="catbox" id="catalogue" aria-labelledby="catalogue-title">
           <img src={asset('/img/original/page-01.jpg')} alt="Front cover of the Aarohi catalogue" loading="lazy" />
           <div>
@@ -242,6 +126,7 @@ const readyNow = (p) => p.variants.some((v) => v.stock_status === 'Available');
 // 1. Hero: text left; the existing slideshow (admin-picked pieces) as the big picture, a floating photo and a live count.
 function Hero({ products }) {
   const rise = useRise();
+  const show = useSlides(products);   // one state for the big and the small picture
   const [sa, rest] = HERO.eyebrow.split(' · ');
   return (
     <section className="hero2" aria-labelledby="hero-title">
@@ -251,7 +136,7 @@ function Hero({ products }) {
           <motion.h1 id="hero-title" {...rise(1)}>{HERO.title[0]} <em>{HERO.title[1]}</em></motion.h1>
           <motion.p className="lede" {...rise(2)}>{HERO.lede}</motion.p>
           <motion.div className="hero-actions" {...rise(3)}>
-            <a className="btn" href="#collection">Shop the collection <Icon name="arrow" /></a>
+            <Link className="btn" to="/collection">Shop the collection <Icon name="arrow" /></Link>
             <a className="btn btn-ghost" href="#story">Read our story</a>
           </motion.div>
           <motion.ul className="hero-badges" {...rise(4)}>
@@ -259,8 +144,8 @@ function Hero({ products }) {
           </motion.ul>
         </div>
         <div className="hero-visual">
-          <div className="show-card"><HeroSlideshow products={products} fallback="/img/hero-slings.webp" /></div>
-          <SiteImg className="hero-img-float" src="/img/site/p1007.webp" alt="Purple and gold silk zari purse with woven sari border" w={1600} h={1065} />
+          <div className="show-card"><HeroSlideshow show={show} fallback="/img/hero-slings.webp" /></div>
+          <HeroSmall show={show} fallback="/img/site/p1007.webp" />
           <p className="hero-stat">
             {products ? <span className="num">{products.length}</span> : <span className="num skel-num" aria-hidden="true" />}
             <span className="cap">{HERO.statCaption}</span>
@@ -352,41 +237,13 @@ function Featured({ products, reveal }) {
           {picks ? picks.map((p, i) => <motion.li key={p.slug} {...reveal(i)}><ProductCard p={p} /></motion.li>)
             : <SkeletonCards n={4} />}
         </ul>
-        <div className="section-cta"><a className="btn btn-ghost" href="#collection">See the whole collection</a></div>
+        <div className="section-cta"><Link className="btn btn-ghost" to="/collection">See the whole collection</Link></div>
       </div>
     </section>
   );
 }
 
 // 5. Shop by category: live categories with their number of pieces; a click filters the collection below.
-function CategoryCards({ products, reveal, onPick }) {
-  const list = products ? CATEGORIES.map((c) => {
-    const inCat = products.filter((p) => p.category === c);
-    const cover = inCat.filter(hasPhoto).sort((a, b) => (a.featured || 99) - (b.featured || 99))[0];
-    return { c, n: inCat.length, cover };
-  }).filter((x) => x.n > 0) : null;
-  return (
-    <section className="band" id="categories" aria-labelledby="categories-title">
-      <div className="container">
-        <div className="band-head">
-          <motion.span className="eyebrow" {...reveal(0)}>{CAT_TEXT.eyebrow}</motion.span>
-          <motion.h2 id="categories-title" {...reveal(0)}>{CAT_TEXT.title}</motion.h2>
-        </div>
-        <ul className="cat-grid">
-          {list ? list.map(({ c, n, cover }, i) => (
-            <motion.li key={c} {...reveal(i)}>
-              <a className="cat-card" href="#collection" onClick={(e) => { e.preventDefault(); onPick(c); }}>
-                {cover && <img src={asset(cover.photo)} srcSet={cover.photo_srcset || undefined} sizes="(max-width: 620px) 50vw, 20vw" alt="" loading="lazy" decoding="async" />}
-                <span className="cat-info"><span>{n} {n === 1 ? 'piece' : 'pieces'}</span><h3>{c}</h3></span>
-              </a>
-            </motion.li>
-          )) : Array.from({ length: 5 }, (_, k) => <li key={k} className="cat-card skel" aria-hidden="true" />)}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 // 6. Craftsmanship
 function Craft({ reveal }) {
   return (
@@ -512,8 +369,8 @@ function ContactSection({ reveal }) {
     e.preventDefault();
     const subject = f.subject.trim() || 'Enquiry from AAROHI website';
     const body = `Name: ${f.name.trim()}\nEmail: ${f.email.trim()}\n\n${f.message.trim()}`;
-    window.location.href = `mailto:${ORG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setStatus(`Opening your email app to send this to ${ORG.email} — thank you!`);
+    leave(`mailto:${ORG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);   // asks first
+    setStatus(`Your message to ${ORG.email} is ready to open in your email app — thank you!`);
   }
   return (
     <section className="band" id="contact" aria-labelledby="contact-title">

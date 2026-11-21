@@ -45,6 +45,7 @@ function migrate(d) {
     })();
     d.pragma('foreign_keys = ON');
   }
+  if (!has('products', 'single_photo')) d.exec(`ALTER TABLE products ADD COLUMN single_photo TEXT`);   // slideshow small picture
   if (!has('enquiries', 'notes')) d.exec(`ALTER TABLE enquiries ADD COLUMN notes TEXT`);   // team-only notes (Admin → Enquiries)
   // Databases seeded before 31 Oct 2026 have no product descriptions: fill empty ones from the printed catalogue.
   const copy = require('../seed/catalogue_map').PRODUCT_COPY;

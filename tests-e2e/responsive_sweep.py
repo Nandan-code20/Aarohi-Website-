@@ -56,7 +56,7 @@ with sync_playwright() as p:
     except Exception: pass
     admin = a.storage_state()
 
-    PAGES = [('home', '/', None), ('product', '/product/sling-bag', None), ('laptop', '/product/laptop-sleeve', None), ('login', '/login', None),
+    PAGES = [('home', '/', None), ('collection', '/collection', None), ('product', '/product/sling-bag', None), ('laptop', '/product/laptop-sleeve', None), ('login', '/login', None),
              ('register', '/register', None), ('enquiry-list', '/enquiry-list', cust), ('corporate', '/corporate-orders', None), ('feedback', '/feedback', cust), ('how', '/how-ordering-works', None), ('contact', '/contact', None), ('privacy', '/privacy', None), ('account', '/account', cust), ('verify', '/account/verify', cust),
              ('admin', '/admin', admin), ('admin-add', '/admin#add', admin), ('admin-enq', '/admin#enq', admin), ('admin-sheet', '/admin#sheet', admin), ('admin-team', '/admin#team', admin), ('catalogue', '/#cat', None), ('404', '/nope', None)]
     for w, h, label in SIZES:

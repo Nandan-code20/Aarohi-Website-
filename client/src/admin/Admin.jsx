@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { api, rupees } from '../api.js';
 import { BASE } from '../base.js';
 import { saveFile } from '../catalogue/save.js';
@@ -12,7 +12,9 @@ const OWNER_TABS = ['Customers', 'Team'];   // editors do not see these
 const fmt = (s) => (s ? new Date(s).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 export default function Admin() {
-  const { user, notify, loadProducts } = useApp();
+  const { user, notify, loadProducts, logout } = useApp();
+  const nav = useNavigate();
+  const leaving = useRef(false);   // logged out here: go home, not to the login page (router 7 navigates a moment later)
   const [tab, setTab] = useState('Products');
   const [data, setData] = useState(null);
   const [codes, setCodes] = useState([]);
@@ -26,7 +28,7 @@ export default function Admin() {
   useEffect(() => { if (user && user.role === 'admin' && !user.must_change_password) reload(); }, [user, reload]);
 
   if (user === undefined) return <div className="wrap page-head"><p className="soft">Loading…</p></div>;
-  if (!user) return <Navigate to="/login?next=/admin" replace />;
+  if (!user) return <Navigate to={leaving.current ? '/' : '/login?next=/admin'} replace />;
   if (user.role !== 'admin') return <div className="wrap page-head"><h1 style={{ fontSize: 'var(--size-section)' }}>Admins only</h1><p>This page is for the Aarohi team.</p></div>;
   if (user.must_change_password) return <div className="wrap page-head"><ChangePassword forced /></div>;
 
@@ -34,7 +36,10 @@ export default function Admin() {
     <div className="wrap admin">
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'end', gap: 16 }}>
         <h1 style={{ fontSize: 'var(--size-section)' }}>Admin</h1>
-        {data && <p className="small soft">Next Product ID: <strong className="num">{data.next_product_code}</strong></p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+          {data && <p className="small soft">Next Product ID: <strong className="num">{data.next_product_code}</strong></p>}
+          <button type="button" className="btn ghost small" onClick={async () => { leaving.current = true; await logout(); nav('/', { replace: true }); }}>Log out</button>
+        </div>
       </div>
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
         {TABS.filter((t) => user.staff_role !== 'editor' || !OWNER_TABS.includes(t)).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
@@ -244,6 +249,10 @@ function Products({ data, reload }) {
             <span className="small soft">Cover photo (shown on the home page and in the catalogue):</span>
             <PhotoControl photo={p.photo} endpoint={`/admin/products/${p.slug}/photo`} label={p.name} reload={reload} />
           </div>}
+          {p.status !== 'deleted' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <span className="small soft">Single-piece photo (one piece on its own, for the small picture beside the front-page slideshow; without it a close-up of the cover photo is used):</span>
+            <PhotoControl photo={p.single_photo} endpoint={`/admin/products/${p.slug}/single-photo`} label={`${p.name} (single piece)`} reload={reload} />
+          </div>}
           {p.status !== 'deleted' && <DescriptionEdit p={p} reload={reload} />}
           {p.status !== 'deleted' && <FeaturedEdit p={p} reload={reload} />}
           {p.status !== 'deleted' && <OccasionsEdit p={p} reload={reload} />}
@@ -314,6 +323,24 @@ function Add({ data, codes, reload }) {
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
+      {/* owner, 21 Nov 2026: first the product, then its variants */}
+      <form className="panel" onSubmit={addProduct}>
+        <h2 style={{ fontSize: '1.375rem' }}>Add a new product</h2>
+        <div className="grid2">
+          <div className="field"><label htmlFor="pn">Name</label><input id="pn" required value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></div>
+          <div className="field"><label htmlFor="pc">Category</label><input id="pc" required list="pcl" value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} />
+            <datalist id="pcl">{categories.map((x) => <option key={x} value={x} />)}</datalist></div>
+          <div className="field"><label htmlFor="ps">Subcategory</label><input id="ps" value={p.subcategory} onChange={(e) => setP({ ...p, subcategory: e.target.value })} /></div>
+          <div className="field"><label htmlFor="pt">Product type code</label><select id="pt" required value={p.type} onChange={(e) => setP({ ...p, type: e.target.value })}>
+            <option value="">Choose…</option>{types.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.label}</option>)}</select></div>
+          <div className="field"><label htmlFor="pm">Sub-type code (optional)</label><select id="pm" value={p.modifier} onChange={(e) => setP({ ...p, modifier: e.target.value })}>
+            <option value="">None</option>{mods.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.label}</option>)}</select></div>
+          <div className="field"><label htmlFor="pa">Options customers choose</label><input id="pa" value={p.option_axes} onChange={(e) => setP({ ...p, option_axes: e.target.value })} aria-describedby="pa-h" />
+            <span className="help" id="pa-h">Comma-separated, in order: e.g. size, design, style</span></div>
+        </div>
+        <div><button className="btn secondary">Create product</button></div>
+      </form>
+
       <form className="panel" onSubmit={addVariant}>
         <h2 style={{ fontSize: '1.375rem' }}>Add a variant</h2>
         {data && <TagLists products={data.products} />}
@@ -348,23 +375,6 @@ function Add({ data, codes, reload }) {
         </div>
         <p aria-live="polite">{preview ? <>Will be saved as <strong className="num">{preview.next_product_code}</strong> · SKU <strong className="num">{preview.sku_preview}</strong></> : <span className="soft small">Choose a product and design code to see the ID and SKU.</span>}</p>
         <div><button className="btn">Add variant</button></div>
-      </form>
-
-      <form className="panel" onSubmit={addProduct}>
-        <h2 style={{ fontSize: '1.375rem' }}>Add a new product</h2>
-        <div className="grid2">
-          <div className="field"><label htmlFor="pn">Name</label><input id="pn" required value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></div>
-          <div className="field"><label htmlFor="pc">Category</label><input id="pc" required list="pcl" value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} />
-            <datalist id="pcl">{categories.map((x) => <option key={x} value={x} />)}</datalist></div>
-          <div className="field"><label htmlFor="ps">Subcategory</label><input id="ps" value={p.subcategory} onChange={(e) => setP({ ...p, subcategory: e.target.value })} /></div>
-          <div className="field"><label htmlFor="pt">Product type code</label><select id="pt" required value={p.type} onChange={(e) => setP({ ...p, type: e.target.value })}>
-            <option value="">Choose…</option>{types.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.label}</option>)}</select></div>
-          <div className="field"><label htmlFor="pm">Sub-type code (optional)</label><select id="pm" value={p.modifier} onChange={(e) => setP({ ...p, modifier: e.target.value })}>
-            <option value="">None</option>{mods.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.label}</option>)}</select></div>
-          <div className="field"><label htmlFor="pa">Options customers choose</label><input id="pa" value={p.option_axes} onChange={(e) => setP({ ...p, option_axes: e.target.value })} aria-describedby="pa-h" />
-            <span className="help" id="pa-h">Comma-separated, in order: e.g. size, design, style</span></div>
-        </div>
-        <div><button className="btn secondary">Create product</button></div>
       </form>
 
       <form className="panel" onSubmit={addCode}>

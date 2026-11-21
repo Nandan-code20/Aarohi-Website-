@@ -512,3 +512,37 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - Featured section on a phone: 2,842 → 1,185 px. Home page on a phone (390 px): 19,930 px before the two changes
   today → 15,603 px now (22% shorter, about 18.5 screens).
 - Files: client/src/pages/Home.jsx, ui.css.
+
+## Seven changes from the owner (21 Nov 2026) — answers to four questions first
+1. **Front-page slideshow: the small picture now moves with the big one.** Each product has a new **single-piece
+   photo** (Admin → Products → "Single-piece photo", next to the cover photo; `products.single_photo`, upload route
+   `POST /api/admin/products/:slug/single-photo`, WebP with phone-size copies like every photo). The small picture
+   shows the same piece as the big one, changing at the same moment, in the same direction and with the same 0.85 s
+   movement (the same short fade with reduced motion); Pause, the arrows, hover and keyboard focus hold both. Until a
+   single-piece photo is uploaded, the small picture shows a close-up of the product's cover photo. (As before, the
+   small picture is not shown on phones under 520 px wide.)
+2. **Home and Collection.** The menu now reads Home · Collection · About · … The new **Collection** page
+   (`/collection`, loaded only when opened) holds "Shop by Category" and the full collection with its filters, search
+   and sort; the first 8 pieces, "Show all 25 pieces" and a new **Show less** (back to 8, at the top of the list).
+   Everything else stays on Home in the same order (catalogue, "How an enquiry works" included). The search box in the
+   header, "Shop the collection", "See the whole collection", the footer and every "Back to the collection" link go
+   to the Collection page. Sitemap updated.
+3. **About:** a **Know more** button after "…you take home something special and support that work." opens
+   www.dsfindia.org. "← Dream School Foundation" is removed from the top bar and the phone menu (the footer badge and
+   footer link stay).
+4. **Leaving the website.** Every link to another website, WhatsApp or e-mail first shows "You are leaving the Aarohi
+   website" (where it goes; "Continue to …" / "Stay on Aarohi"), then opens in a **new tab** (e-mail: the e-mail
+   app); nothing opens inside the website any more. This includes sending an enquiry and the contact form. Not on the
+   admin pages (the team replies to customers on WhatsApp all day). `lib/leave.js`, `components/LeaveDialog.jsx`
+   (the site's existing pop-up: Esc closes, focus returns). Analytics still counts the WhatsApp click.
+5. **Admin: Log out** button at the top of the admin page (goes to the home page). **Show less** on the collection.
+6. **Admin → Add:** "Add a new product" now comes before "Add a variant".
+7. The product page no longer says "No online payment. We confirm the price, availability and delivery with you."
+- Tests: server 70 (single-piece photo upload/remove/public/permissions). Browser 101/101 (new: Home menu and
+  Collection page; Show all / Show less; leaving notice with Continue / Stay / Esc and internal links untouched; the
+  single-piece photo in the small picture in step with the big one; admin Add order and Log out; the enquiry checks
+  press Continue; axe also on Collection and About). Analytics check passes. Screen-size sweep: 21 pages × 13 sizes, no problems. The Collection page has a heading for screen readers ("The Aarohi collection").
+- Files: server/src/schema.sql, db.js, lib/catalogue.js, routes/admin.js, app.js, server/test/admin.test.js;
+  client/src/components/HeroSlideshow.jsx, LeaveDialog.jsx, Layout.jsx; lib/leave.js; pages/Collection.jsx (new),
+  Home.jsx, Info.jsx, Product.jsx, enquire.js, Corporate.jsx, CustomOrders.jsx, Wishlist.jsx; admin/Admin.jsx;
+  App.jsx; ui.css; demo/api-demo.js; tests-e2e/qa_suite.py, responsive_sweep.py, analytics_check.cjs.

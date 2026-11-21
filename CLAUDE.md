@@ -14,10 +14,10 @@ npm run seed                                  # only on an empty database (refus
 npm run create-admin -- admin123@gmail.com 'admin@123'   # local only; refused with NODE_ENV=production
 npm run launch-check                          # what must be fixed before going live (docs/LAUNCH-CHECKLIST.md)
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 69 tests, temp DB per file
+npm test                                      # node:test + supertest, 70 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
-Browser checks: `sh tests-e2e/run.sh` (95 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
+Browser checks: `sh tests-e2e/run.sh` (101 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
 
 **Definition of done for every task:** `npm test` passes in `server/`, `npm run build` passes in `client/`,
 tests added/updated, `CHANGELOG.md` updated, one commit with a clear message.
@@ -32,7 +32,7 @@ server/src/routes/*.js     auth, admin (products), customer (wishlist/enquiries)
 server/src/lib/            catalogue (IDs/SKUs, public listing), mailer, sms, audit, text, security
 server/test/*.test.js      add new test files to the "test" script in server/package.json
 client/src/App.jsx         routes + CSS import order (tokens → styles → theme → ui; last wins)
-client/src/pages/          Home, Product, Wishlist (enquiry list), Corporate, Info (About/FAQ/Contact/Privacy/Terms), Auth, Feedback
+client/src/pages/          Home, Collection (/collection: categories + full collection), Product, Wishlist (enquiry list), Corporate, Info (About/FAQ/Contact/Privacy/Terms), Auth, Feedback
 client/src/admin/Admin.jsx all admin tabs in one file
 client/src/content/        editable wording (site.js: ORG, FAQ, BULK, LEGAL; home.js)
 client/src/motion.js       shared Motion helpers that respect reduced motion
@@ -79,6 +79,8 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Preview page for claude.ai: `npx vite build --config vite.demo.config.js`, then
   `SPLIT=1 OUT=<dir>/aarohi-preview.html CATALOGUE_PDF_URL=catalogue/Aarohi-Catalogue-2026.pdf node scripts-inline.mjs`
   and publish the page with the files listed in `<dir>/files.json` (plus the catalogue PDF).
+- Links that leave the site (other websites, WhatsApp, e-mail) are caught by `components/LeaveDialog.jsx`, which asks
+  first and opens a new tab; code that opens an address itself calls `leave(url)` from `lib/leave.js` (never `window.open`).
 - Set `document.title` per page; add new public pages to the sitemap list in `server/src/app.js` and to footer/menu links in `Layout.jsx`.
 
 ## Design rules (docs/DESIGN.md)

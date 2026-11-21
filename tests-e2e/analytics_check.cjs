@@ -68,12 +68,13 @@ const banner = (page) => page.locator('.consent-bar');
     await page.getByRole('link', { name: 'About', exact: true }).first().click().catch(async () => { await page.goto(B + '/about'); });
     await page.waitForTimeout(300);
     await page.click('a.wa-float'); await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');   // the "You are leaving the Aarohi website" notice (counted on the click already)
     ev = await events(page);
     check(ev.some((e) => e.name === 'page_view' && e.page_location.endsWith('/about')), 'page_view on in-app navigation');
     check(ev.some((e) => e.name === 'whatsapp_click' && e.link_location === 'floating_button'), 'whatsapp_click from the floating button');
 
     // product page "Ask about this on WhatsApp"
-    await page.goto(B + '/product/tote-bag'); await page.getByText('Ask about this on WhatsApp').click(); await page.waitForTimeout(300);
+    await page.goto(B + '/product/tote-bag'); await page.getByText('Ask about this on WhatsApp').click(); await page.waitForTimeout(300); await page.keyboard.press('Escape');
     check((await events(page)).some((e) => e.name === 'whatsapp_click' && e.link_location === 'product_page'), 'whatsapp_click from a product page');
 
     // corporate form
@@ -117,8 +118,9 @@ const banner = (page) => page.locator('.consent-bar');
     }, code);
     check(ver === 200, 'mobile confirmed with the code from the log');
     await page.goto(B + '/enquiry-list');
-    const popup = page.context().waitForEvent('page').catch(() => null);
     await page.getByRole('button', { name: 'Send enquiry on WhatsApp' }).first().click();
+    const popup = page.context().waitForEvent('page', { timeout: 10000 }).catch(() => null);
+    await page.getByRole('dialog').getByRole('button', { name: /^Continue/ }).click();   // leaving-the-website notice
     await popup; await page.waitForTimeout(1200);
     ev = await events(page);
     const enq = ev.find((e) => e.name === 'enquiry_submit');

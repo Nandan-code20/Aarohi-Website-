@@ -78,6 +78,8 @@ function productBase(p) {
     short_description: p.short_description, long_description: p.long_description,
     option_axes: parse(p.option_axes, []), extra_choices: parse(p.extra_choices, []),
     photo: p.photo ? `${config.basePath}/uploads/${p.photo}` : null, photo_srcset: photoSizes(p.photo), featured: p.featured || 0,
+    // one piece on its own (small picture on the front-page slideshow); null = the slideshow crops the main photo
+    single_photo: p.single_photo ? `${config.basePath}/uploads/${p.single_photo}` : null, single_photo_srcset: photoSizes(p.single_photo),
     occasions: parse(p.occasions, []) };
 }
 

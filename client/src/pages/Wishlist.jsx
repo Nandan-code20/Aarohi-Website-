@@ -82,7 +82,7 @@ export default function Wishlist() {
         </div>
       )}
       {wishlist.length === 0 ? (
-        <div className="empty"><p>Open a piece, choose its options and press “Add to enquiry”.</p><Link className="btn" to="/#collection">Browse the collection</Link></div>
+        <div className="empty"><p>Open a piece, choose its options and press “Add to enquiry”.</p><Link className="btn" to="/collection">Browse the collection</Link></div>
       ) : (
         <div className="wl">
           <ul className="wl-list">

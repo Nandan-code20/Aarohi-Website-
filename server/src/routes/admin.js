@@ -201,17 +201,22 @@ module.exports = function adminRoutes() {
     }
     return name;
   }
-  async function photoRoute(req, res, table, row, ref, entity) {
+  // column: 'photo' (main photo) or, for products, 'single_photo' (one piece on its own: the small picture on the
+  // front-page slideshow, owner 21 Nov 2026). Only these two fixed names are ever used in the SQL.
+  async function photoRoute(req, res, table, row, ref, entity, column = 'photo') {
+    if (!['photo', 'single_photo'].includes(column)) throw new Error('bad photo column');
     if (!row || row.status === 'deleted') return res.status(404).json({ error: 'NOT_FOUND', message: 'Not found.' });
     try {
       const name = req.body && req.body.remove ? null : await savePhoto(req.body && req.body.data);
-      d().prepare(`UPDATE ${table} SET photo=?, updated_at=?, updated_by=? WHERE id=?`).run(name, db.now(), req.user.email, row.id);
-      audit.log(req.user, entity, ref, name ? 'photo' : 'photo_removed', { photo: [row.photo, name] });
-      res.json({ ok: true, photo: name ? `${config.basePath}/uploads/${name}` : null });
+      d().prepare(`UPDATE ${table} SET ${column}=?, updated_at=?, updated_by=? WHERE id=?`).run(name, db.now(), req.user.email, row.id);
+      const what = column === 'photo' ? 'photo' : 'single_photo';
+      audit.log(req.user, entity, ref, name ? what : `${what}_removed`, { [column]: [row[column], name] });
+      res.json({ ok: true, [column]: name ? `${config.basePath}/uploads/${name}` : null });
     } catch (e) { res.status(e.status || 500).json({ error: 'PHOTO', message: e.status ? e.message : 'Could not save the photo.' }); if (!e.status) console.error(e); }
   }
   r.post('/variants/:code/photo', (req, res) => { const v = getVariant(req.params.code); photoRoute(req, res, 'variants', v, v && v.product_code, 'variant'); });
   r.post('/products/:slug/photo', (req, res) => { const p = getProduct(req.params.slug); photoRoute(req, res, 'products', p, req.params.slug, 'product'); });
+  r.post('/products/:slug/single-photo', (req, res) => { const p = getProduct(req.params.slug); photoRoute(req, res, 'products', p, req.params.slug, 'product', 'single_photo'); });
 
   // ---------- SKU code table ----------
   r.get('/sku-codes', (req, res) => res.json({ codes: d().prepare(`SELECT kind,code,label FROM sku_codes ORDER BY kind,code`).all() }));

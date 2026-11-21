@@ -74,7 +74,7 @@ export default function Product() {
     <div className="wrap page-head">
       <h1 style={{ fontSize: 'var(--size-section)' }}>{error.status === 404 ? 'This piece is not available' : 'Could not load this piece'}</h1>
       <p>{error.status === 404 ? 'It may have been removed from the collection.' : error.message}</p>
-      <div><Link className="btn quiet" to="/#collection">Back to the collection</Link></div>
+      <div><Link className="btn quiet" to="/collection">Back to the collection</Link></div>
     </div>
   );
   if (!product || !variant) return <div className="wrap page-head"><p className="soft" aria-live="polite">Loading…</p></div>;
@@ -118,7 +118,7 @@ export default function Product() {
 
   return (
     <div className="page" id="pdp">
-      <Link className="back" to="/#collection">← Back to catalogue</Link>
+      <Link className="back" to="/collection">← Back to catalogue</Link>
       <nav className="crumbs" aria-label="Breadcrumb">{product.category}{product.subcategory ? ` › ${product.subcategory}` : ''} › {product.name}</nav>
       <div className="pdp">
         <div className="pdp-photo">
@@ -158,7 +158,6 @@ export default function Product() {
               <StockLabel status={variant.stock_status} />
             </div>
             {summary.length > 0 && <p className="summary">{[...summary, rupees(variant.price)].join(' · ')}</p>}
-            <p className="pay-note note">No online payment. We confirm the price, availability and delivery with you.</p>
           </div>
 
           {axes.map((axis) => {

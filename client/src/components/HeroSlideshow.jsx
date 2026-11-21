@@ -9,7 +9,9 @@ const EVERY = 5500;                   // ms per slide
 // Front-page slideshow of the products the team picked (Admin → Products → front-page slideshow).
 // Pauses on hover, keyboard focus and the Pause button; never moves by itself for visitors who reduce motion
 // (WCAG 2.2.2: moving content needs a way to pause it).
-export default function HeroSlideshow({ products, fallback }) {
+// The state lives in useSlides() so the big picture and the small picture beside it (HeroSmall) always show the
+// same piece and change at the same moment, in the same direction, with the same movement (owner, 21 Nov 2026).
+export function useSlides(products) {
   const slides = (products || []).filter((p) => p.featured > 0 && p.photo).sort((a, b) => a.featured - b.featured);
   const reduce = useReducedMotion();
   // phones: no slow zoom on each photo (a large image scaling for 6 s is heavy work for low-end phones)
@@ -28,14 +30,9 @@ export default function HeroSlideshow({ products, fallback }) {
     const t = setTimeout(() => { started.current = true; setDir(1); setI((x) => (x + 1) % n); }, EVERY);
     return () => clearTimeout(t);
   }, [auto, i, n]);
-
-  // While the products are not known yet, an empty panel of the same size (no stand-in photo that would then be
-  // swapped for a different one, which looked like a glitch). Only with no slideshow picks at all: the stand-in photo.
-  if (!products) return <figure className="hero-photo" aria-hidden="true" />;
-  if (!n) return <figure className="hero-photo"><img src={asset(fallback)} alt="Hand-painted Aarohi sling bags laid out among marigolds and diyas" /></figure>;
-
   const go = (d) => { started.current = true; setDir(d); setI((x) => (x + d + n) % n); };
-  const slide = slides[Math.min(i, n - 1)];
+  const index = Math.min(i, Math.max(n - 1, 0));
+  // the same movement for both pictures
   const move = reduce
     ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.4 } }, exit: { opacity: 0, transition: { duration: 0.4 } } }
     : {
@@ -43,6 +40,16 @@ export default function HeroSlideshow({ products, fallback }) {
         animate: { transform: 'translateX(0%)', transition: { duration: 0.85, ease: IN_OUT } },
         exit: (d) => ({ transform: `translateX(${d * -100}%)`, transition: { duration: 0.85, ease: IN_OUT } }),
       };
+  return { products, slides, n, index, slide: slides[index], dir, go, paused, setPaused, setHold, auto, reduce, small, started, move };
+}
+
+export default function HeroSlideshow({ show, fallback }) {
+  const { products, slides, n, index, slide, dir, go, paused, setPaused, setHold, auto, reduce, small, started, move } = show;
+
+  // While the products are not known yet, an empty panel of the same size (no stand-in photo that would then be
+  // swapped for a different one, which looked like a glitch). Only with no slideshow picks at all: the stand-in photo.
+  if (!products) return <figure className="hero-photo" aria-hidden="true" />;
+  if (!n) return <figure className="hero-photo"><img src={asset(fallback)} alt="Hand-painted Aarohi sling bags laid out among marigolds and diyas" /></figure>;
 
   return (
     <section className="hero-photo hero-show" aria-roledescription="carousel" aria-label="Pieces from the collection"
@@ -50,7 +57,7 @@ export default function HeroSlideshow({ products, fallback }) {
       onFocus={() => setHold(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}>
       <AnimatePresence initial={false} custom={dir}>
         <motion.div key={slide.slug} className="slide" custom={dir} variants={{ initial: move.initial, animate: move.animate, exit: move.exit }}
-          initial="initial" animate="animate" exit="exit" role="group" aria-roledescription="slide" aria-label={`${Math.min(i, n - 1) + 1} of ${n}: ${slide.name}`}>
+          initial="initial" animate="animate" exit="exit" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${n}: ${slide.name}`}>
           <Link to={`/product/${slide.slug}`} tabIndex={-1} aria-hidden="true" className="slide-pic">
             <motion.img src={asset(slide.photo)} srcSet={slide.photo_srcset || undefined} sizes="(max-width: 860px) 100vw, 62vw" alt="" draggable="false"
               initial={reduce || small || !started.current ? false : { transform: 'scale(1.06)' }}
@@ -67,10 +74,29 @@ export default function HeroSlideshow({ products, fallback }) {
           <button type="button" onClick={() => go(-1)} aria-label="Previous piece">‹</button>
           {!reduce && <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? 'Play the slideshow' : 'Pause the slideshow'}>{paused ? '▶' : '❚❚'}</button>}
           <button type="button" onClick={() => go(1)} aria-label="Next piece">›</button>
-          <span className="show-dots" aria-hidden="true">{slides.map((s, k) => <i key={s.slug} className={k === Math.min(i, n - 1) ? 'on' : ''} />)}</span>
+          <span className="show-dots" aria-hidden="true">{slides.map((s, k) => <i key={s.slug} className={k === index ? 'on' : ''} />)}</span>
         </div>
       )}
-      <p className="visually-hidden" aria-live={auto ? 'off' : 'polite'}>{`${slide.name}, ${Math.min(i, n - 1) + 1} of ${n}`}</p>
+      <p className="visually-hidden" aria-live={auto ? 'off' : 'polite'}>{`${slide.name}, ${index + 1} of ${n}`}</p>
     </section>
+  );
+}
+
+// The small picture beside the slideshow: the same piece on its own (Admin → product → "Single-piece photo").
+// Until that photo is uploaded, a close crop of the main photo. Decorative (the big picture names the piece).
+export function HeroSmall({ show, fallback }) {
+  const { products, n, slide, dir, move } = show;
+  if (!products || !n) return <div className="hero-img-float hero-small" aria-hidden="true">{!products ? null : <img src={asset(fallback)} alt="" />}</div>;
+  const own = !!slide.single_photo;
+  return (
+    <div className="hero-img-float hero-small" aria-hidden="true" data-slug={slide.slug}>
+      <AnimatePresence initial={false} custom={dir}>
+        <motion.div key={slide.slug} className="slide" custom={dir} variants={{ initial: move.initial, animate: move.animate, exit: move.exit }}
+          initial="initial" animate="animate" exit="exit">
+          <img src={asset(own ? slide.single_photo : slide.photo)} srcSet={(own ? slide.single_photo_srcset : slide.photo_srcset) || undefined}
+            sizes="240px" alt="" draggable="false" className={own ? '' : 'crop'} />
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }

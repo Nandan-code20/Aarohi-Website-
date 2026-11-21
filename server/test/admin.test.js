@@ -155,3 +155,24 @@ test('admin can upload, replace and remove photos; bad files are refused', async
   const cust = await client(app).init();
   assert.equal((await cust.post('/api/admin/variants/AAR-003/photo', { remove: true })).status, 401);
 });
+
+test('single-piece photo (slideshow small picture): upload, shown publicly with smaller copies, main photo untouched, remove', async () => {
+  const sharp = require('sharp');
+  const png = await sharp({ create: { width: 1200, height: 1200, channels: 3, background: '#7a2b29' } }).png().toBuffer();
+  const anon = await client(app).init();
+  const before = (await anon.get('/api/products/tote-bag')).body.product;
+  assert.equal(before.single_photo, null);
+  let r = await admin.post('/api/admin/products/tote-bag/single-photo', { data: 'data:image/png;base64,' + png.toString('base64') });
+  assert.equal(r.status, 200); assert.match(r.body.single_photo, /^\/uploads\/up-.*\.webp$/);
+  const after = (await anon.get('/api/products/tote-bag')).body.product;
+  assert.equal(after.single_photo, r.body.single_photo);
+  assert.match(after.single_photo_srcset, /-480\.webp 480w/);
+  assert.equal(after.photo, before.photo, 'main photo unchanged');
+  assert.ok((await anon.get('/api/products')).body.products.find((p) => p.slug === 'tote-bag').single_photo, 'in the listing the home page uses');
+  const log = await admin.get('/api/admin/change-log?entity=product&ref=tote-bag');
+  assert.equal(log.body.entries[0].action, 'single_photo');
+  r = await admin.post('/api/admin/products/tote-bag/single-photo', { remove: true });
+  assert.equal(r.body.single_photo, null);
+  assert.equal((await admin.post('/api/admin/products/no-such/single-photo', { remove: true })).status, 404);
+  assert.equal((await anon.post('/api/admin/products/tote-bag/single-photo', { remove: true })).status, 401);
+});

@@ -190,3 +190,14 @@ nothing waits for the fade).
 ## 20 Nov 2026 — home page collection
 Owner: show the first 8 products with "Show all 25 pieces"; filters, search and sort keep working on all; a filter
 or search shows every match. Pieces without a photo go last in the default order.
+
+## 21 Nov 2026 — seven changes (owner's answers to four questions)
+- Slideshow small picture: a separate **single-piece photo** per product, uploaded in Admin; the small picture
+  follows the big one exactly. Until uploaded: a close-up of the cover photo.
+- Menu: **Home** and a new **Collection** page (Shop by Category + full collection). Collection shows the first 8 with
+  **Show all** / **Show less**.
+- Leaving the website: a notice before **every** outside link, WhatsApp and e-mail included (also when sending an
+  enquiry); then a new tab. (Not on the admin pages.)
+- DSF links: "← Dream School Foundation" removed from the top bar and phone menu only; footer badge/link stay;
+  "Know more" button on About.
+- Admin: Log out button; "Add a new product" before "Add a variant". Product page: no "No online payment…" line.

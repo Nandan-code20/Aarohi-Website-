@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS products (
   long_description TEXT,
   option_axes      TEXT NOT NULL DEFAULT '[]',     -- JSON: ["size","design","style"] order for the picker
   photo            TEXT,                           -- cover photo file name under uploads/
+  single_photo     TEXT,                           -- one piece on its own (front-page slideshow small picture)
   sort_order       INTEGER NOT NULL DEFAULT 0,
   status           TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','archived','deleted')),
   created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),

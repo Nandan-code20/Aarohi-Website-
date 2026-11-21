@@ -670,3 +670,18 @@ main [id] { scroll-margin-top: 132px; }               /* anchor jumps land below
   #featured .product-foot { margin-top: auto; }        /* Enquire buttons still line up at the bottom */
 }
 @media (max-width: 340px) { #featured .product-tag { display: none; } }   /* folding phones: the label wrapped over the photo */
+
+/* Front-page small picture: now a frame that slides with the big slideshow (owner, 21 Nov 2026). The frame keeps the
+   old position, size, white border and shadow; each slide fills it. Without a single-piece photo the main photo is
+   shown close-cropped (zoomed to the middle) so it reads as one piece. */
+.hero-small { overflow: hidden; background: var(--sand); }
+.hero-small .slide { position: absolute; inset: 0; }
+.hero-small img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-small img.crop { transform: scale(1.7); }
+
+/* "You are leaving the Aarohi website" notice (owner, 21 Nov 2026): the site's usual pop-up, short and plain. */
+.leave-modal .modal-box { max-width: min(460px, 100%); }
+.leave-box { display: grid; gap: var(--sp-3); }
+.leave-box h2 { font-size: var(--fs-lg, 1.375rem); }
+.leave-url { overflow-wrap: anywhere; }
+.leave-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-2); }

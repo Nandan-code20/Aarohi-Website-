@@ -24,6 +24,7 @@ const Wishlist = lazy(() => import('./pages/Wishlist.jsx'));
 const Admin = lazy(() => import('./admin/Admin.jsx'));
 const Corporate = lazy(() => import('./pages/Corporate.jsx'));
 const CustomOrders = lazy(() => import('./pages/CustomOrders.jsx'));
+const Collection = lazy(() => import('./pages/Collection.jsx'));
 const [Account, Forgot, Login, Register, Reset, Verify, VerifyEmail] = ['Account', 'Forgot', 'Login', 'Register', 'Reset', 'Verify', 'VerifyEmail'].map(authPage);
 const [About, Contact, HowOrdering, Privacy, Terms] = ['About', 'Contact', 'HowOrdering', 'Privacy', 'Terms'].map(infoPage);
 
@@ -47,6 +48,7 @@ export default function App({ children }) {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="collection" element={<Collection />} />
             <Route path="product/:slug" element={<Product />} />
             <Route path="enquiry-list" element={<Wishlist />} />
             <Route path="wishlist" element={<Navigate to="/enquiry-list" replace />} />

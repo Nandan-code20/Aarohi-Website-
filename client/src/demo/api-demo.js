@@ -426,6 +426,14 @@ async function route(method, path, body = {}) {
     for (const k of ['name', 'category', 'subcategory', 'short_description', 'long_description', 'featured', 'occasions']) if (k in body) { changes[k] = [prod[k], body[k]]; prod[k] = body[k]; }
     log('product', prod.slug, 'update', changes); return { product: prod };
   }
+  if ((m = M(/^\/admin\/products\/([\w-]+)\/single-photo$/)) && method === 'POST') {   // slideshow small picture
+    const target = S.products.find((x) => x.slug === m[1]);
+    if (!target || target.status === 'deleted') err(404, 'NOT_FOUND', 'Not found.');
+    if (!body.remove && !/^data:image\/(jpeg|png|webp);base64,/.test(body.data || '')) err(400, 'PHOTO', 'Upload a JPEG, PNG or WebP photo.');
+    const single = body.remove ? null : body.data;
+    log('product', m[1], single ? 'single_photo' : 'single_photo_removed');
+    target.single_photo = single; return { ok: true, single_photo: single };
+  }
   if ((m = M(/^\/admin\/(variants|products)\/([\w-]+)\/photo$/)) && method === 'POST') {
     const target = m[1] === 'products' ? S.products.find((x) => x.slug === m[2]) : (findV(m[2]) || {}).v;
     if (!target || target.status === 'deleted') err(404, 'NOT_FOUND', 'Not found.');

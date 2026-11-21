@@ -8,6 +8,7 @@ import { asset } from '../base.js';
 import { rupees } from '../api.js';
 import { matches } from '../lib/search.js';
 import { sendEnquiry } from '../pages/enquire.js';
+import LeaveDialog from './LeaveDialog.jsx';
 import { acceptAnalytics, declineAnalytics, openAnalyticsSettings, pageView, useAnalytics } from '../lib/analytics.js';
 
 function WishlistCount({ n }) {
@@ -24,7 +25,8 @@ function WishlistCount({ n }) {
 }
 
 const NAV = [
-  { to: '/', label: 'Collection', end: true },
+  { to: '/', label: 'Home', end: true },
+  { to: '/collection', label: 'Collection' },
   { to: '/about', label: 'About' },
   { to: '/corporate-orders', label: 'Corporate orders' },
   { to: '/custom-orders', label: 'Custom orders' },
@@ -42,7 +44,7 @@ function HeaderSearch() {
   const [hi, setHi] = useState(-1);
   const box = useRef(null);
   const sugg = query.trim().length >= 2 && products ? products.filter((p) => matches(p, query.trim())).slice(0, 5) : [];
-  const showAll = () => { setOpen(false); if (pathname !== '/') nav('/#collection'); else document.getElementById('collection')?.scrollIntoView(); };
+  const showAll = () => { setOpen(false); if (pathname !== '/collection') nav('/collection'); else document.getElementById('collection')?.scrollIntoView(); };
   const pick = (p) => { setOpen(false); setQuery(''); nav(`/product/${p.slug}`); };
   useEffect(() => {
     const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
@@ -127,7 +129,6 @@ export function Header() {
       <nav aria-label="Main" className="subnav">
         <div className="subnav-in">
           {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
-          <a className="subnav-dsf" href="https://www.dsfindia.org/">← Dream School Foundation</a>
         </div>
       </nav>
       <AnimatePresence>
@@ -135,7 +136,6 @@ export function Header() {
         <motion.nav key="menu" id="site-menu" aria-label="Menu" className="menu-panel" {...menuMotion}>
           {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
           {user ? <NavLink to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}</NavLink> : <NavLink to="/login">Log in or create an account</NavLink>}
-          <a href="https://www.dsfindia.org/">← Dream School Foundation</a>
         </motion.nav>
       )}
       </AnimatePresence>
@@ -241,7 +241,8 @@ export function Footer() {
         <nav className="footer-col" aria-label="Footer">
           <h2>Explore</h2>
           <ul>
-            <li><Link to="/#collection">Collection</Link></li>
+            <li><Link to="/">Home</Link></li>
+            <li><Link to="/collection">Collection</Link></li>
             <li><Link to="/about">About Aarohi</Link></li>
             <li><Link to="/how-ordering-works">How ordering works</Link></li>
             <li><Link to="/feedback">Customer feedback</Link></li>
@@ -347,6 +348,7 @@ export default function Layout() {
       <main id="main" tabIndex={-1}><div className="page-in" key={pathname}><Suspense fallback={<div className="wrap page-head" aria-live="polite"><p className="soft">Loading…</p></div>}><Outlet /></Suspense></div></main>
       <Footer />
       <EnquiryDrawer />
+      <LeaveDialog admin={pathname.startsWith('/admin')} />
       {!pathname.startsWith('/admin') && (
         <a className="wa-float" href={`https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent('Hello Aarohi, I have a question.')}`} target="_blank" rel="noopener" aria-label={`Chat with Aarohi on WhatsApp, ${ORG.whatsappDisplay}`}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2.4 1.2 4.6 3.1 6.1L5.4 21l4-2.1c.8.2 1.7.3 2.6.3 5 0 9-3.6 9-8.1S17 3 12 3Zm-3.5 9.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/></svg>

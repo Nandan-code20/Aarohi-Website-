@@ -74,6 +74,13 @@ def save(pg, slug, picks=(), plus=0):
     pg.get_by_role('button', name='Add to enquiry').click()
     expect(pg.locator('.toast').last).to_contain_text('Added to your enquiry list')
 
+def leave_continue(page, context):
+    """The "You are leaving the Aarohi website" notice: check it, press Continue, return the new tab."""
+    d = page.get_by_role('dialog'); expect(d.get_by_role('heading', name='You are leaving the Aarohi website')).to_be_visible()
+    with context.expect_page() as pi: d.get_by_role('button', name=re.compile('^Continue')).click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    return pi.value
+
 def login(pg, email, pw):
     pg.goto(BASE + '/login'); pg.get_by_label('E-mail').fill(email); pg.get_by_label('Password').fill(pw)
     pg.get_by_role('button', name='Log in').click()
@@ -85,21 +92,48 @@ with sync_playwright() as p:
 
     # ---------- 1. every page loads ----------
     ctx, pg = new_page(browser)
-    @check('Pages', 'Home loads with title, one h1, the first 8 of 25 products and "Show all 25 pieces"')
+    @check('Pages', 'Home: title, one h1, menu Home · Collection · About…; categories and the full collection are on the Collection page')
     def _():
         pg.goto(BASE + '/'); pg.wait_for_load_state('networkidle')
         expect(pg).to_have_title(re.compile('Aarohi'))
         assert pg.locator('h1').count() == 1, 'h1 count %d' % pg.locator('h1').count()
+        links = pg.locator('header nav').first.get_by_role('link').all_inner_texts()
+        assert links[:3] == ['Home', 'Collection', 'About'], links
+        expect(pg.locator('#collection')).to_have_count(0); expect(pg.locator('#categories')).to_have_count(0)
+        expect(pg.locator('#catalogue')).to_have_count(1); expect(pg.locator('header').get_by_text('Dream School Foundation')).to_have_count(0)
+        pg.get_by_role('link', name=re.compile('^Shop the collection')).click(); expect(pg).to_have_url(re.compile('/collection$'))
+        expect(pg).to_have_title('Collection — Aarohi'); expect(pg.locator('#categories')).to_have_count(1)
+        assert pg.locator('h1').count() == 1, 'collection page needs one h1'
+        return ' · '.join(links[:3])
+    _()
+    @check('Pages', 'Leaving the website: About → "Know more" asks first, then opens DSF in a new tab; "Stay" keeps you; inside links do not ask')
+    def _():
+        pg.goto(BASE + '/about'); pg.get_by_role('link', name=re.compile('^Know more')).click()
+        expect(pg.get_by_role('dialog')).to_contain_text('dsfindia.org opens in a new tab')
+        tab = leave_continue(pg, ctx); assert 'dsfindia.org' in tab.url or tab.url.startswith('chrome-error'), tab.url
+        tab.close(); expect(pg).to_have_url(re.compile('/about$'))
+        pg.locator('.wa-float').click(); expect(pg.get_by_role('dialog')).to_contain_text('WhatsApp opens in a new tab')
+        pg.keyboard.press('Escape'); expect(pg.get_by_role('dialog')).to_have_count(0); expect(pg.locator('.wa-float')).to_be_focused()
+        pg.locator('footer').get_by_role('link', name='Contact').first.click(); expect(pg).to_have_url(re.compile('/contact$'))
+        expect(pg.get_by_role('dialog')).to_have_count(0)
+        return 'DSF, WhatsApp; internal links untouched'
+    _()
+    @check('Pages', 'Collection: the first 8 of 25, "Show all 25 pieces", then "Show less" back to 8')
+    def _():
+        pg.goto(BASE + '/collection'); pg.wait_for_load_state('networkidle')
         expect(pg.locator('.floor > li')).to_have_count(8); expect(pg.locator('.resbar')).to_have_text('Showing 8 of 25 pieces')
         pg.get_by_role('button', name='Show all 25 pieces').click()
         expect(pg.locator('.floor > li')).to_have_count(25)
         expect(pg.locator('.floor > li').nth(8).locator('a')).to_be_focused()       # keyboard users carry on at piece 9
         pg.reload(); pg.wait_for_load_state('networkidle'); expect(pg.locator('.floor > li')).to_have_count(25)   # stays open this visit
-        return '8 → 25 tiles; stays open after reload'
+        pg.get_by_role('button', name='Show less').click(); expect(pg.locator('.floor > li')).to_have_count(8)
+        expect(pg.locator('#collection-title')).to_be_focused(); expect(pg.get_by_role('button', name='Show less')).to_have_count(0)
+        pg.get_by_role('button', name='Show all 25 pieces').click(); expect(pg.locator('.floor > li')).to_have_count(25)   # later checks expect all
+        return '8 → 25 → 8; stays open after reload'
     _()
     @check('Home', 'A filter or search shows every match even before "Show all"; sorting alone keeps 8')
     def _():
-        c2, p2 = new_page(browser, 390, 844); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle')
+        c2, p2 = new_page(browser, 390, 844); p2.goto(BASE + '/collection'); p2.wait_for_load_state('networkidle')
         expect(p2.locator('.floor > li')).to_have_count(8)
         p2.get_by_label('Sort').select_option('pa'); expect(p2.locator('.floor > li')).to_have_count(8)
         p2.get_by_role('button', name='Bags & Pouches').first.click(); n = p2.locator('.floor > li').count(); assert n > 8, n
@@ -167,14 +201,14 @@ with sync_playwright() as p:
     _()
     @check('Home', 'Forgiving search: “laptop cover”, “notebook”, “diwali lamp”, and a typo “sleve”')
     def _():
-        pg.goto(BASE + '/'); box = pg.get_by_label('Search the collection'); found = {}
+        pg.goto(BASE + '/collection'); box = pg.get_by_label('Search the collection'); found = {}
         for term, want in [('laptop cover', 'Laptop Sleeve'), ('notebook', 'Diaries'), ('lamp', 'Diya'), ('sleve', 'Laptop Sleeve')]:
             box.fill(term); expect(pg.locator('.floor')).to_contain_text(want); found[term] = pg.locator('.floor > li').count()
         return ', '.join(f'{k}: {v}' for k, v in found.items())
     _()
     @check('Home', 'Budget filter narrows the collection')
     def _():
-        pg.goto(BASE + '/'); pg.get_by_role('button', name='Under ₹300').click(); n = pg.locator('.floor > li').count()
+        pg.goto(BASE + '/collection'); pg.get_by_role('button', name='Under ₹300').click(); n = pg.locator('.floor > li').count()
         assert 0 < n < 25, n; pg.get_by_role('button', name='Any budget').click(); expect(pg.locator('.floor > li')).to_have_count(25)
         return f'under ₹300: {n}'
     _()
@@ -186,7 +220,7 @@ with sync_playwright() as p:
     _()
     @check('Home', 'Category filter and search narrow the list; empty search offers a way back')
     def _():
-        pg.goto(BASE + '/')
+        pg.goto(BASE + '/collection')
         pg.get_by_role('button', name='Gift Combos').click(); expect(pg.locator('.floor > li')).to_have_count(4)
         pg.get_by_role('button', name='All', exact=True).click()
         pg.get_by_label('Search the collection').fill('zari'); n = pg.locator('.floor > li').count(); assert 1 <= n < 25, n
@@ -196,11 +230,12 @@ with sync_playwright() as p:
     _()
     @check('Home', 'Tiles and slideshow show the short description, no prices (prices only on product pages)')
     def _():
-        pg.goto(BASE + '/')
+        pg.goto(BASE + '/collection')
         expect(pg.locator('.floor > li h3').first).to_be_visible()   # real cards, not the loading placeholders
         t = pg.locator('.floor > li').first.inner_text()
         assert not re.search(r'\d+ options', t) and 'Where art meets' in t, t[:120]
-        assert '₹' not in pg.locator('.floor').inner_text(), 'price shown on the home page tiles'
+        assert '₹' not in pg.locator('.floor').inner_text(), 'price shown on the collection tiles'
+        pg.goto(BASE + '/'); pg.wait_for_load_state('networkidle')
         assert '₹' not in pg.locator('.slide-caption').last.inner_text(), 'price shown in the slideshow'
     _()
     for path, h in [('/about', 'About Aarohi'), ('/how-ordering-works', 'How ordering works'), ('/contact', 'Contact Aarohi'), ('/privacy', 'Privacy policy'), ('/terms', 'Terms of use'), ('/corporate-orders', 'Corporate and bulk orders')]:
@@ -299,9 +334,10 @@ with sync_playwright() as p:
         from urllib.parse import unquote
         assert href.startswith('https://wa.me/917204783332?text=') and 'Tote Bag – Big · Hand painted (₹450)' in unquote(href), unquote(href)[:120]
     _()
-    @check('Product', 'No online payment note and Available / Made to order labels')
+    @check('Product', 'Available / Made to order labels; no "No online payment…" line on the product page (owner, 21 Nov 2026)')
     def _():
-        pg.goto(BASE + '/product/diya'); expect(pg.get_by_text('No online payment.')).to_be_visible(); expect(pg.locator('.stock')).to_have_text('Available')
+        pg.goto(BASE + '/product/diya'); expect(pg.locator('.stock')).to_have_text('Available')
+        expect(pg.get_by_text('No online payment. We confirm')).to_have_count(0)
     _()
     @check('Product', 'Visitor without account: Add to enquiry keeps the piece; sends with name and phone, no account; saved for the team')
     def _():
@@ -312,8 +348,8 @@ with sync_playwright() as p:
         p2.get_by_role('button', name='Send enquiry on WhatsApp').click()          # details missing: errors, no WhatsApp tab
         expect(p2.locator('#g-name-err')).to_be_visible(); expect(p2.locator('#g-name')).to_be_focused(); assert len(c2.pages) == 1
         p2.locator('#g-name').fill('Guest Visitor'); p2.locator('#g-mobile').fill('9877766655'); p2.locator('#g-consent').check()
-        with c2.expect_page() as popup: p2.get_by_role('button', name='Send enquiry on WhatsApp').click()
-        popup.value.close(); expect(p2.locator('.enquiry-sent')).to_be_visible()
+        p2.get_by_role('button', name='Send enquiry on WhatsApp').click()
+        leave_continue(p2, c2).close(); expect(p2.locator('.enquiry-sent')).to_be_visible()
         text = urllib.parse.unquote(p2.locator('.enquiry-sent a[href*="wa.me"]').first.get_attribute('href'))
         assert 'Guest Visitor' in text and 'Diya' in text and '₹770' in text and 'Email:' not in text, text[:300]
         c2.close(); return 'sent without an account; message names the visitor, pieces and total'
@@ -407,8 +443,8 @@ with sync_playwright() as p:
     _()
     @check('Enquiry', 'WhatsApp enquiry opens wa.me with the full message and is saved')
     def _():
-        with ctx.expect_page() as pi: pg.get_by_role('button', name='Send enquiry on WhatsApp').click()
-        pop = pi.value; pop.wait_for_timeout(500)
+        pg.get_by_role('button', name='Send enquiry on WhatsApp').click()
+        pop = leave_continue(pg, ctx); pop.wait_for_timeout(500)
         msgs = [r for r in console_errors if 'wa.me' in r[0]]
         expect(pg.get_by_text(re.compile(r'Enquiry AR-\w{6} saved'))).to_be_visible()
         link = pg.get_by_role('link', name=re.compile('Open WhatsApp')).get_attribute('href'); pop.close()
@@ -423,14 +459,16 @@ with sync_playwright() as p:
     def _():
         pg.goto(BASE + '/enquiry-list')
         with pg.expect_request(re.compile('/api/enquiries')): pg.get_by_role('button', name='Send enquiry by email').click()
+        d = pg.get_by_role('dialog'); expect(d.get_by_role('button', name='Open e-mail')).to_be_visible()
+        d.get_by_role('button', name='Stay on Aarohi').click(); expect(pg.get_by_role('dialog')).to_have_count(0)
         href = pg.get_by_role('link', name='Open e-mail').get_attribute('href')
         assert href.startswith('mailto:aarohi@dsfindia.org?subject=Aarohi%20enquiry%20AR-'), href[:80]
     _()
     @check('Enquiry', 'Gift message goes into the enquiry; list can become a bulk request')
     def _():
         pg.goto(BASE + '/enquiry-list'); pg.get_by_label('Message for the team (optional)').fill('Please gift wrap, for 12 Nov')
-        with ctx.expect_page() as pi: pg.get_by_role('button', name='Send enquiry on WhatsApp').click()
-        pi.value.close()
+        pg.get_by_role('button', name='Send enquiry on WhatsApp').click()
+        leave_continue(pg, ctx).close()
         from urllib.parse import unquote
         href = pg.get_by_role('link', name=re.compile('Open WhatsApp')).get_attribute('href'); assert 'Note: Please gift wrap, for 12 Nov' in unquote(href)
         pg.get_by_role('button', name=re.compile('bulk or corporate quote')).click()
@@ -511,7 +549,7 @@ with sync_playwright() as p:
         sec = pg.locator('section', has=pg.get_by_role('heading', name='Bookmark'))
         sec.locator('.group-title').get_by_role('button', name='Publish').click(); expect(pg.locator('.toast').last).to_contain_text('published')
         sec.locator('tbody').get_by_role('button', name='Publish').click(); expect(pg.locator('.toast').last).to_contain_text('AAR-055 published')
-        pg.goto(BASE + '/'); pg.get_by_label('Search the collection').fill('Bookmark'); expect(pg.get_by_role('heading', name='Bookmark')).to_be_visible()
+        pg.goto(BASE + '/collection'); pg.get_by_label('Search the collection').fill('Bookmark'); expect(pg.get_by_role('heading', name='Bookmark')).to_be_visible()
         return 'AAR-055 · AAR-BKM-PT-055 live'
     _()
     @check('Admin', 'Price change shows on the product page and in the change log')
@@ -522,6 +560,34 @@ with sync_playwright() as p:
         pg.goto(BASE + '/product/diya'); expect(pg.locator('.price-big')).to_have_text('₹40')
         pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Change log').click()
         expect(pg.locator('table.plain tbody tr').first).to_contain_text('price: 35 → 40')
+    _()
+    @check('Admin', 'Single-piece photo: uploaded in Admin, shown as the small picture beside the slideshow, in step with it')
+    def _():
+        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Sling Bag')
+        pg.locator('#ph-adminproductsslingbagsinglephoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
+        expect(pg.locator('.toast').last).to_contain_text('Photo saved for Sling Bag (single piece)')
+        c2, p2 = new_page(browser, 1280, 900); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle'); p2.mouse.move(5, 700)
+        cap = lambda: p2.locator('.slide-caption a').last.inner_text()
+        small = p2.locator('.hero-small')
+        p2.get_by_role('button', name='Pause the slideshow').click()
+        while cap() != 'Sling Bag': p2.get_by_role('button', name='Next piece').click(); p2.wait_for_timeout(1000)
+        expect(small).to_have_attribute('data-slug', 'sling-bag'); assert '/uploads/up-' in small.locator('img').last.get_attribute('src')
+        pairs = []
+        for _k in range(3):
+            p2.get_by_role('button', name='Next piece').click(); p2.wait_for_timeout(1000)
+            pairs.append((cap(), small.get_attribute('data-slug')))
+        assert all(a.lower().replace(' ', '-') == b for a, b in pairs), pairs
+        c2.close(); return ', '.join(a for a, _ in pairs)
+    _()
+    @check('Admin', '"Add a new product" comes before "Add a variant"; Log out goes to the home page')
+    def _():
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Add').click()
+        heads = pg.get_by_role('tabpanel').locator('h2').all_inner_texts()
+        assert heads.index('Add a new product') < heads.index('Add a variant'), heads
+        pg.get_by_role('button', name='Log out').click(); expect(pg).to_have_url(re.compile('/aarohi/?$'))
+        pg.goto(BASE + '/admin'); expect(pg).to_have_url(re.compile('/login'))
+        login(pg, 'admin123@gmail.com', 'Aarohi2026x'); expect(pg).to_have_url(re.compile('/admin'))   # back in for the next checks
+        return ' → '.join(h for h in heads if h.startswith('Add'))
     _()
     @check('Admin', 'Photo upload, description edit show on the site')
     def _():
@@ -606,7 +672,7 @@ with sync_playwright() as p:
         pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Diya')
         pg.locator('#o-diya').fill('Diwali, Housewarming'); pg.locator('.featured-edit', has=pg.locator('#o-diya')).get_by_role('button', name='Save').click()
         expect(pg.locator('.toast').last).to_contain_text('Occasions saved')
-        pg.goto(BASE + '/'); pg.get_by_role('group', name='Occasion').get_by_role('button', name='Diwali').click(); expect(pg.locator('.floor > li')).to_have_count(1)
+        pg.goto(BASE + '/collection'); pg.get_by_role('group', name='Occasion').get_by_role('button', name='Diwali').click(); expect(pg.locator('.floor > li')).to_have_count(1)
     _()
     @check('Admin', 'Enquiry status can be changed; customer sees it')
     def _():
@@ -653,7 +719,7 @@ with sync_playwright() as p:
     # ---------- 7. accessibility (axe-core, WCAG 2.1 A/AA) ----------
     axe_src = open(AXE).read()
     ctx, pg = new_page(browser)
-    for path in ['/', '/product/tote-bag', '/login', '/register']:
+    for path in ['/', '/collection', '/about', '/product/tote-bag', '/login', '/register']:
         @check('Accessibility', f'axe WCAG A/AA on {path}')
         def _(path=path):
             pg.goto(BASE + path); pg.wait_for_load_state('networkidle'); scroll_all(pg)

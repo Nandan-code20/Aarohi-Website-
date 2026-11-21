@@ -40,7 +40,7 @@ export default function Corporate() {
         <p className="lead">Your reference is <strong>{sent.reference}</strong>. We have e-mailed you a copy and will reply{ORG.replyTime ? ` ${ORG.replyTime}` : ''} with availability, prices and timelines.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           {sent.whatsapp_url && <a className="btn" href={sent.whatsapp_url} target="_blank" rel="noopener" data-track="corporate_thank_you">Also tell us on WhatsApp</a>}
-          <Link className="btn quiet" to="/#collection">Back to the collection</Link>
+          <Link className="btn quiet" to="/collection">Back to the collection</Link>
         </div>
       </div>
     </div>

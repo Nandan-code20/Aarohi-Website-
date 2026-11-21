@@ -31,7 +31,8 @@ export function About() {
           <p>Each piece in this collection is handmade with care, creativity and purpose. From bags and pouches to everyday accessories, the products combine thoughtful design with traditional craftsmanship.</p>
           <p>{ORG.founded}</p>
           <p>As part of Dream School Foundation, Aarohi’s work is connected to a larger vision: creating opportunities, supporting education and making a positive difference in the community. By choosing a handmade piece, you take home something special and support that work.</p>
-          <p><Link to="/#collection">See the collection</Link> · <Link to="/how-ordering-works">How ordering works</Link></p>
+          <p><a className="btn" href="https://www.dsfindia.org/">Know more <span className="visually-hidden">about Dream School Foundation</span></a></p>
+          <p><Link to="/collection">See the collection</Link> · <Link to="/how-ordering-works">How ordering works</Link></p>
         </div>
       </div>
       <div className="info-pair">
