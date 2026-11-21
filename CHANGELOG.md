@@ -564,3 +564,11 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   the jump to the variant form with the product chosen). The registration check now waits for the error messages
   instead of reading them while the form was still waiting for the answer (it failed once that way).
 - Files: client/src/lib/leave.js, components/LeaveDialog.jsx, admin/Admin.jsx, ui.css, tests-e2e/qa_suite.py.
+
+## Fix: "Don't ask again during this visit" did nothing in the preview (21 Nov 2026) — owner: "i am not getting this feature"
+- The choice was only saved in the browser's sessionStorage. The claude.ai preview runs in a locked-down frame where
+  the browser blocks that storage (so do some private windows), so the save failed silently and the notice kept
+  appearing. The choice is now also kept in the page's memory: it holds until the page is reloaded even where
+  storage is blocked, and for the whole visit where storage works.
+- Browser check extended with storage blocked; 102/102.
+- Files: client/src/lib/leave.js, tests-e2e/qa_suite.py.

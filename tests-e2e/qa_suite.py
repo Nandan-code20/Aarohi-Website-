@@ -130,7 +130,16 @@ with sync_playwright() as p:
         c2.close()
         c3, p3 = new_page(browser); p3.goto(BASE + '/about'); p3.locator('.wa-float').click()
         expect(p3.get_by_role('dialog')).to_be_visible(); c3.close()
-        return 'second link opened directly; new visit asks again'
+        # the same where the browser blocks sessionStorage (as in the claude.ai preview frame): kept in memory
+        c4, p4 = new_page(browser)
+        c4.add_init_script("Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });")
+        p4.goto(BASE + '/about'); p4.locator('.wa-float').click(); d4 = p4.get_by_role('dialog')
+        d4.get_by_label('Don’t ask again during this visit').check()
+        with c4.expect_page() as t3: d4.get_by_role('button', name=re.compile('^Continue')).click()
+        t3.value.close()
+        with c4.expect_page() as t4: p4.get_by_role('link', name='Know more about Dream School Foundation', exact=True).click()
+        t4.value.close(); expect(p4.get_by_role('dialog')).to_have_count(0); c4.close()
+        return 'second link opened directly (also with storage blocked); new visit asks again'
     _()
     @check('Pages', 'Collection: the first 8 of 25, "Show all 25 pieces", then "Show less" back to 8')
     def _():

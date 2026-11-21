@@ -36,6 +36,9 @@ export function openOutside(url) {
 
 // "Don't ask again during this visit" (owner, 21 Nov 2026): remembered until the browser tab or window is closed
 // (sessionStorage); after that, outside links still open in a new tab, just without the notice.
+// Also kept in memory: where the browser blocks sessionStorage (e.g. the claude.ai preview frame, some private
+// windows) the choice still holds until the page is reloaded.
 const KEY = 'aarohi.leaveOk';
-export function skipNotice() { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } }
-export function setSkipNotice(on) { try { if (on) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY); } catch { /* private window: ask each time */ } }
+let skipped = false;
+export function skipNotice() { if (skipped) return true; try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } }
+export function setSkipNotice(on) { skipped = !!on; try { if (on) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY); } catch { /* blocked: memory only */ } }
