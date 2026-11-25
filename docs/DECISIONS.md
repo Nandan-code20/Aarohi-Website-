@@ -203,3 +203,14 @@ or search shows every match. Pieces without a photo go last in the default order
 - Admin: Log out button; "Add a new product" before "Add a variant". Product page: no "No online payment…" line.
 - 21 Nov 2026 (later): the leaving notice has "Don't ask again during this visit"; after adding a product, Admin goes
   straight on to its first variant.
+
+## 25 Nov 2026 — admin dashboard and offline sales
+- Dashboard for **both** the team's daily work (needs attention) and results; first tab, **all admins**; default
+  period **last 30 days** vs the 30 before (7 / 90 days / this year buttons).
+- Numbers: enquiries and pieces, popular products, replies and follow-up, bulk/custom/stock, **inventory**.
+- **No money on screen** (counts and pieces); sale prices are recorded and appear only in the Excel report.
+- **Offline sales** are recorded in Admin (form + Sales tab + Excel upload for bulk), with place, price each, buyer
+  name/phone (owners only see these), note; they **lower stock at once**. Website enquiries do not change stock.
+- A sale above the stock is **saved** (stock to 0), with a warning and a "Needs attention" item until Checked.
+- A **badge** with the number of things needing attention on the Dashboard tab and the header's Admin button.
+- Editors see everything except buyers' names and phone numbers.

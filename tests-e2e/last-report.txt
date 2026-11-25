@@ -58,7 +58,7 @@ PASS  [Enquiry] E-mail enquiry builds a mailto link with subject and body
 PASS  [Enquiry] Gift message goes into the enquiry; list can become a bulk request
 PASS  [Enquiry] Enquiries appear under Account with their status
 PASS  [Catalogue] Personal catalogue unlocks at 6 pieces and downloads — Aarohi-Catalogue-Asha.pdf
-PASS  [Corporate] Bulk request: errors next to fields, then sent without an account, admin sees it — AB-4GZKB8
+PASS  [Corporate] Bulk request: errors next to fields, then sent without an account, admin sees it — AB-E423X9
 PASS  [Accounts] Delete my account removes the login
 PASS  [Feedback] Customer shares feedback; it is not public until approved
 PASS  [Admin] Customer account cannot open admin
@@ -77,7 +77,9 @@ PASS  [Admin] Spreadsheet: download products, change a price, preview, apply
 PASS  [Admin] Team: owner adds an editor; the editor cannot see Customers or Team
 PASS  [Admin] Occasion tags appear as a filter on the home page
 PASS  [Admin] Enquiry status can be changed; customer sees it
-PASS  [Admin] Enquiry follow-up: waiting filter, ready-made WhatsApp reply marks Contacted, team notes saved — AR-8ALYYU: replied, notes kept after reload
+PASS  [Admin] Enquiry follow-up: waiting filter, ready-made WhatsApp reply marks Contacted, team notes saved — AR-YLS2H3: replied, notes kept after reload
+PASS  [Admin] Dashboard opens first: badge on the tab and the header, needs attention, period buttons, Excel report — badge 5; report Aarohi-report-2026-11-18-to-2026-11-25.xlsx
+PASS  [Admin] Offline sale: recorded on the dashboard lowers stock; a sale above stock warns and is flagged until Checked; Undo puts stock back — AAR-016 10 → 8 → 10; AAR-015 → 0 with a warning
 PASS  [Admin] Low stock, customers and change log tabs load
 PASS  [Accessibility] axe WCAG A/AA on / — no violations
 PASS  [Accessibility] axe WCAG A/AA on /collection — no violations
@@ -98,7 +100,7 @@ PASS  [Security] POST without CSRF token is refused; admin API refuses guests
 PASS  [Security] Public API never exposes stock numbers or password hashes
 PASS  [Search engines] Sitemap lists pages and products; product pages carry Google product data — 33 addresses in the sitemap
 PASS  [Security] Uploads folder does not list files; path tricks rejected — /uploads/ → 404 (no listing), traversal → 404
-PASS  [Performance] Home: load time, transferred size, layout shift — load 0.16s (local), LCP 0.47s, CLS 0.000, ~757 KB
+PASS  [Performance] Home: load time, transferred size, layout shift — load 0.10s (local), LCP 0.41s, CLS 0.000, ~757 KB
 PASS  [Console] No JavaScript errors on any page
 
-102/102 passed
+104/104 passed

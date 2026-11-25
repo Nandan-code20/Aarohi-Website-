@@ -30,7 +30,7 @@ python3 tests-e2e/qa_suite.py` (the tests read e-mail links and SMS codes from t
 ## Screen sizes
 `responsive_sweep.py` (`sh tests-e2e/run.sh responsive`) opens 20 pages (including admin tabs) at 13 sizes (280 px folding phone to 2560 px monitor, phones sideways, tablets)
 plus 200% zoom, and reports sideways scrolling, anything sticking out, cut-off text, tiny text and small tap targets.
-`ONLY=390,1440` limits the sizes. Screenshots go to /tmp/rs (RS_OUT). Latest result: last-responsive.json (`{}` = no problems, 20 Nov 2026: 13 sizes × 21 pages + 200% zoom).
+`ONLY=390,1440` limits the sizes. Screenshots go to /tmp/rs (RS_OUT). Latest result: last-responsive.json (`{}` = no problems, 20 Nov 2026: 13 sizes × 24 pages + 200% zoom).
 
 ## Analytics check (Node, no Python)
 `analytics_check.cjs` checks the Google Analytics consent banner and events with a test ID (Google is never contacted).

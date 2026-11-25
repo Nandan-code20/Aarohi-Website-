@@ -77,7 +77,7 @@ function createApp({ limitScale = 1 } = {}) {
   site.use('/api', require('./routes/bulk')(limits));
   site.use('/api', require('./routes/custom')(limits));
   site.use('/api', require('./routes/feedback')(limits));
-  site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/custom').admin(), require('./routes/feedback').admin(), require('./routes/team')());
+  site.use('/api/admin', requireAdmin, require('./routes/admin')(), require('./routes/customer').adminEnquiries(), require('./routes/bulk').admin(), require('./routes/custom').admin(), require('./routes/feedback').admin(), require('./routes/team')(), require('./routes/sales')());
 
   site.get('/sitemap.xml', (req, res) => {
     const urls = ['', '/collection', '/about', '/how-ordering-works', '/corporate-orders', '/custom-orders', '/feedback', '/contact', ...cat.listPublic().map((p) => `/product/${p.slug}`)];

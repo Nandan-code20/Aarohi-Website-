@@ -5,17 +5,20 @@ import { BASE } from '../base.js';
 import { saveFile } from '../catalogue/save.js';
 import { useApp } from '../state.jsx';
 import { ChangePassword } from '../pages/Auth.jsx';
+import { downloadFile } from './download.js';
+import Dashboard from './Dashboard.jsx';
+import Sales from './Sales.jsx';
 import { ENQUIRY_REPLY } from '../content/site.js';
 
-const TABS = ['Products', 'Add', 'Enquiries', 'Bulk requests', 'Custom orders', 'Feedback', 'Spreadsheet', 'Low stock', 'Customers', 'Team', 'Change log'];
+const TABS = ['Dashboard', 'Products', 'Add', 'Enquiries', 'Sales', 'Bulk requests', 'Custom orders', 'Feedback', 'Spreadsheet', 'Low stock', 'Customers', 'Team', 'Change log'];
 const OWNER_TABS = ['Customers', 'Team'];   // editors do not see these
 const fmt = (s) => (s ? new Date(s).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 export default function Admin() {
-  const { user, notify, loadProducts, logout } = useApp();
+  const { user, notify, loadProducts, logout, attention, refreshAttention } = useApp();
   const nav = useNavigate();
   const leaving = useRef(false);   // logged out here: go home, not to the login page (router 7 navigates a moment later)
-  const [tab, setTab] = useState('Products');
+  const [tab, setTab] = useState('Dashboard');   // owner, 25 Nov 2026: the dashboard opens first
   const [data, setData] = useState(null);
   const [codes, setCodes] = useState([]);
 
@@ -42,9 +45,15 @@ export default function Admin() {
         </div>
       </div>
       <div className="admin-tabs" role="tablist" aria-label="Admin sections">
-        {TABS.filter((t) => user.staff_role !== 'editor' || !OWNER_TABS.includes(t)).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+        {TABS.filter((t) => user.staff_role !== 'editor' || !OWNER_TABS.includes(t)).map((t) => {
+          const n = t === 'Dashboard' && attention ? attention.total : 0;
+          return <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); refreshAttention(); }}
+            aria-label={n ? `${t}, ${n} ${n === 1 ? 'thing needs' : 'things need'} attention` : undefined}>{t}{n > 0 && <span className="count-badge" aria-hidden="true">{n}</span>}</button>;
+        })}
       </div>
       <div role="tabpanel">
+        {tab === 'Dashboard' && <Dashboard data={data} reload={reload} goTo={setTab} />}
+        {tab === 'Sales' && <Sales data={data} reload={reload} />}
         {tab === 'Products' && <Products data={data} reload={reload} />}
         {tab === 'Add' && <Add data={data} codes={codes} reload={reload} />}
         {tab === 'Enquiries' && <Enquiries />}
@@ -625,11 +634,9 @@ function FeedbackAdmin({ products }) {
 // Spreadsheets: download products / enquiries / bulk requests / customers; upload the products sheet to change
 // prices, stock, status and short descriptions (preview first, then apply).
 async function download(what) {
-  if (import.meta.env.VITE_PREVIEW) throw new Error('Spreadsheet downloads work on the real website, not in this preview.');
-  const res = await fetch(`${BASE}/api/admin/export/${what}`, { credentials: 'same-origin' });
-  if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.message || 'Download failed.'); }
-  await saveFile(`Aarohi-${what}-${new Date().toISOString().slice(0, 10)}.xlsx`, await res.blob());
+  return downloadFile(`/api/admin/export/${what}`, `Aarohi-${what}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 function Spreadsheet({ reload, owner }) {
   const { notify } = useApp();
   const [file, setFile] = useState(null);

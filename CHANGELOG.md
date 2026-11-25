@@ -572,3 +572,46 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   storage is blocked, and for the whole visit where storage works.
 - Browser check extended with storage blocked; 102/102.
 - Files: client/src/lib/leave.js, tests-e2e/qa_suite.py.
+
+## Admin dashboard and offline sales (25 Nov 2026) — owner: "confirm" (after three rounds of questions)
+**Dashboard** (new first tab in Admin, for owners and editors; counts and pieces only, no money on screen):
+- **Needs attention**: enquiries waiting more than `ENQUIRY_FOLLOW_UP_DAYS` days, new enquiries, new bulk and
+  custom-order requests, feedback to approve, pieces out of stock or running low, products without a photo, and
+  "Stock was wrong for …" after an offline sale above the stock (with a **Checked** button). Each item opens its tab.
+- **How Aarohi is doing** for the last 7 / **30** / 90 days or this year, compared with the period before: enquiries,
+  pieces asked for, pieces sold offline (and at how many places), usual reply time (median time from an enquiry
+  arriving to its first status change), WhatsApp vs e-mail, with vs without an account, where enquiries stand now,
+  and a chart of pieces asked for vs sold offline per day / week / month (terracotta and blue, checked for
+  colour-blind separation; a table for screen readers; hover shows the numbers).
+- **Popular products** (top 10 by pieces asked for + sold offline, by category, and what nobody asked about),
+  **Inventory** (pieces in stock, out of stock, running low, stock by category, a **Restock first** list from recent
+  demand vs stock) and **Bulk and custom orders** by status.
+- **Download Excel report** for the chosen period: Summary, Top products, Enquiries, Offline sales (with prices;
+  buyers only for owners), Stock, Restock.
+- **Badge**: a count of things needing attention on the Dashboard tab and on the header's Admin button (admins only;
+  refreshed every 2 minutes and on every tab change).
+**Offline sales** (stalls, events, walk-ins), new `offline_sales` table:
+- **Record an offline sale** (on the dashboard and in the new **Sales** tab): date, place (earlier places offered),
+  several pieces at once with quantity and price each, optional buyer name and phone, note. Saving **lowers stock
+  straight away**. A sale above the stock is saved, stock goes to 0, the person sees a warning and the dashboard
+  flags it until someone presses Checked. Every sale and undo is in the change log.
+- **Sales** tab: every sale with filters (dates, place); **Undo** (two clicks) puts the stock back and keeps the row
+  as undone. Buyers' names and phones are shown to owners only.
+- **Upload sales from Excel** for big events: download the template (with a sheet listing every piece and its stock),
+  upload, see every row and any problem; nothing is saved until every row is right; dates as 2026-11-25 or 25/11/2026.
+- Website enquiries still do not change stock (owner's choice).
+- API: `GET /api/admin/dashboard?period=7|30|90|year`, `GET /api/admin/dashboard/report`, `GET /api/admin/attention`,
+  `GET|POST /api/admin/sales`, `POST /api/admin/sales/:ref/undo`, `POST /api/admin/sales/:ref/checked`,
+  `GET /api/admin/sales/template`, `POST /api/admin/sales/import`.
+- Preview: three sample offline sales labelled "(sample)"; Excel upload and downloads work on the real site only.
+- Fixed while building: the bar class clashed with the header's `.bar` (fake bars in empty weeks), the quantity box
+  with the site's `.qty` stepper, and the piece list widened the form on small phones; the Undo button's spoken name
+  now starts with its visible text.
+- Screen-size sweep: 24 pages (now with the dashboard, the sale form, Sales and Products) × 13 sizes, no problems.
+- Tests: server 79 (new `sales.test.js`: recording, stock, over-stock warning and Checked, undo once, validation,
+  editors without buyer details, Excel template / preview / refusal / apply, dashboard numbers and periods, attention
+  count, Excel report). Browser 104/104 (new: dashboard first with badge, periods, report download; a sale with an
+  over-stock warning, Checked, Undo, template download). Admin checks now open the Products tab themselves.
+- Files: server/src/routes/sales.js (new), schema.sql, app.js, server/test/sales.test.js; client/src/admin/Dashboard.jsx,
+  Sales.jsx, download.js (new), Admin.jsx, state.jsx, components/Layout.jsx, ui.css, demo/api-demo.js;
+  tests-e2e/qa_suite.py, responsive_sweep.py.

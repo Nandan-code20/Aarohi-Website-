@@ -221,3 +221,33 @@ CREATE TABLE IF NOT EXISTS custom_orders (
   created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- ---------- offline sales (stalls, events, walk-ins), recorded in Admin (owner, 25 Nov 2026) ----------
+-- One row per piece line. Recording lowers the variant's stock by what was there (stock_taken); stock_short says how
+-- many more were sold than the stock showed (the stock count was wrong; shown on the dashboard until "Checked").
+-- Undo puts stock_taken back and keeps the row (undone_at). Prices are kept for records and the Excel report only.
+CREATE TABLE IF NOT EXISTS offline_sales (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  reference       TEXT NOT NULL UNIQUE,              -- OS-XXXXXX
+  batch           TEXT NOT NULL,                     -- lines recorded together share it
+  variant_id      INTEGER REFERENCES variants(id),
+  product_code    TEXT NOT NULL,
+  description     TEXT NOT NULL,                     -- snapshot: product — variant
+  quantity        INTEGER NOT NULL CHECK (quantity > 0),
+  sold_on         TEXT NOT NULL,                     -- YYYY-MM-DD
+  place           TEXT,
+  price_each      INTEGER,                           -- whole rupees; optional
+  buyer_name      TEXT,
+  buyer_phone     TEXT,
+  note            TEXT,
+  stock_before    INTEGER NOT NULL,
+  stock_taken     INTEGER NOT NULL,
+  stock_short     INTEGER NOT NULL DEFAULT 0,
+  short_checked_at TEXT,
+  short_checked_by TEXT,
+  created_by      TEXT,
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  undone_at       TEXT,
+  undone_by       TEXT
+);
+CREATE INDEX IF NOT EXISTS offline_sales_day ON offline_sales(sold_on);

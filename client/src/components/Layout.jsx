@@ -83,7 +83,7 @@ function HeaderSearch() {
 }
 
 export function Header() {
-  const { user, wishlistCount, setDrawer } = useApp();
+  const { user, wishlistCount, setDrawer, attention } = useApp();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const btn = useRef(null);
@@ -99,6 +99,7 @@ export function Header() {
     document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   const admin = user && user.role === 'admin';
+  const attn = admin && attention ? attention.total : 0;   // admin "needs attention" count (state.jsx)
   const reduce = useReducedMotion();
   const menuMotion = reduce
     ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } }
@@ -112,7 +113,7 @@ export function Header() {
         <Link to="/" className="logo" aria-label="Aarohi home"><img src={asset('/img/aarohi-logo.png')} alt="Aarohi by Dream School Foundation" width="139" height="46" /></Link>
         <HeaderSearch />
         <div className="nav-actions">
-          {user ? <Link className="btn small quiet nav-account" to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}</Link>
+          {user ? <Link className="btn small quiet nav-account" to={admin ? '/admin' : '/account'} aria-label={admin && attn ? `Admin, ${attn} ${attn === 1 ? 'thing needs' : 'things need'} attention` : undefined}>{admin ? 'Admin' : 'Account'}{admin && attn > 0 && <span className="count-badge" aria-hidden="true">{attn}</span>}</Link>
             : <Link className="btn small quiet nav-account" to="/login">Login</Link>}
           {!admin && (
             <button type="button" className="cartbtn" onClick={() => setDrawer(true)} aria-label={`Enquiry list, ${wishlistCount} ${wishlistCount === 1 ? 'piece' : 'pieces'}`}>
@@ -135,7 +136,7 @@ export function Header() {
       {open && (
         <motion.nav key="menu" id="site-menu" aria-label="Menu" className="menu-panel" {...menuMotion}>
           {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
-          {user ? <NavLink to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}</NavLink> : <NavLink to="/login">Log in or create an account</NavLink>}
+          {user ? <NavLink to={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'Account'}{admin && attn > 0 && <span className="count-badge">{attn}<span className="visually-hidden"> {attn === 1 ? 'thing needs' : 'things need'} attention</span></span>}</NavLink> : <NavLink to="/login">Log in or create an account</NavLink>}
         </motion.nav>
       )}
       </AnimatePresence>

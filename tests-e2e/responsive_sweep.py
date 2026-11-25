@@ -58,7 +58,7 @@ with sync_playwright() as p:
 
     PAGES = [('home', '/', None), ('collection', '/collection', None), ('product', '/product/sling-bag', None), ('laptop', '/product/laptop-sleeve', None), ('login', '/login', None),
              ('register', '/register', None), ('enquiry-list', '/enquiry-list', cust), ('corporate', '/corporate-orders', None), ('feedback', '/feedback', cust), ('how', '/how-ordering-works', None), ('contact', '/contact', None), ('privacy', '/privacy', None), ('account', '/account', cust), ('verify', '/account/verify', cust),
-             ('admin', '/admin', admin), ('admin-add', '/admin#add', admin), ('admin-enq', '/admin#enq', admin), ('admin-sheet', '/admin#sheet', admin), ('admin-team', '/admin#team', admin), ('catalogue', '/#cat', None), ('404', '/nope', None)]
+             ('admin', '/admin', admin), ('admin-sale-form', '/admin#sale-form', admin), ('admin-sales', '/admin#sales', admin), ('admin-products', '/admin#products', admin), ('admin-add', '/admin#add', admin), ('admin-enq', '/admin#enq', admin), ('admin-sheet', '/admin#sheet', admin), ('admin-team', '/admin#team', admin), ('catalogue', '/#cat', None), ('404', '/nope', None)]
     for w, h, label in SIZES:
         for name, path, state in PAGES:
             ctx = b.new_context(viewport={'width': w, 'height': h}, storage_state=state, bypass_csp=True); pg = ctx.new_page()
@@ -67,6 +67,9 @@ with sync_playwright() as p:
             if path.endswith('#enq'): pg.get_by_role('tab', name='Enquiries').click()
             if path.endswith('#sheet'): pg.get_by_role('tab', name='Spreadsheet').click()
             if path.endswith('#team'): pg.get_by_role('tab', name='Team').click()
+            if path.endswith('#sales'): pg.get_by_role('tab', name='Sales').click()
+            if path.endswith('#products'): pg.get_by_role('tab', name='Products').click()
+            if path.endswith('#sale-form'): pg.get_by_role('button', name='Record an offline sale').click()
             if path.endswith('#cat'):
                 pg.locator('#catalogue').get_by_role('button', name='View', exact=True).click(); pg.locator('.cat-pages img').nth(1).wait_for(state='attached', timeout=20000)
             else: scroll(pg)

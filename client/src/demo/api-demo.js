@@ -41,9 +41,103 @@ const S = {
     { id: 1, user: null, display_name: 'Example review (preview only)', city: 'Bengaluru', rating: 5, text: 'This is an example of how customer feedback looks once the Aarohi team approves it.', product_slug: 'tote-bag', source: 'website', status: 'approved', created_at: new Date().toISOString() },
     { id: 2, user: null, display_name: 'Example review (preview only)', city: 'Mysuru', rating: 4, text: 'Feedback received on WhatsApp can be added by the team, with the customer’s permission.', product_slug: 'diaries', source: 'whatsapp', status: 'approved', created_at: new Date().toISOString() },
   ], fbId: 3,
+  sales: [],
 };
+// a few clearly labelled sample offline sales so the dashboard and Sales tab show something in the preview
+queueMicrotask(() => { try {
+  recordSalesDemo([{ product_code: 'AAR-013', quantity: 3, sold_on: dayStr(Date.now() - 6 * 864e5), place: 'Diwali mela (sample)', price_each: 400 },
+    { product_code: 'AAR-001', quantity: 2, sold_on: dayStr(Date.now() - 6 * 864e5), place: 'Diwali mela (sample)', price_each: 450 },
+    { product_code: 'AAR-044', quantity: 4, sold_on: dayStr(Date.now() - 2 * 864e5), place: 'Office walk-in (sample)' }], 'sample');
+  S.log = [];
+} catch { /* the sample is optional */ } });
 
 const err = (status, error, message, fields) => { throw new ApiError(status, { error, message, fields }); };
+
+// ---------- offline sales and the admin dashboard (same answers as server/src/routes/sales.js, worked out here) ----------
+const dayStr = (t) => new Date(t).toISOString().slice(0, 10);
+const saleCode = (pre) => pre + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+function recordSalesDemo(rows, who = 'admin123@gmail.com') {
+  const batch = saleCode('B'), out = [], warnings = [];
+  for (const r of rows) {
+    const x = findV(r.product_code);
+    if (!x || x.v.status === 'deleted') err(400, 'VALIDATION', `${r.product_code} is not a piece in the catalogue.`);
+    const before = x.v.quantity, taken = Math.min(before, r.quantity), short = r.quantity - taken;
+    const ref = saleCode('OS'), description = `${x.p.name} — ${x.v.details || x.v.name}`;
+    x.v.quantity = before - taken;
+    S.sales.unshift({ reference: ref, batch, product_code: x.v.product_code, description, quantity: r.quantity, sold_on: r.sold_on, place: r.place || null,
+      price_each: r.price_each === '' || r.price_each === undefined || r.price_each === null ? null : Number(r.price_each), buyer_name: r.buyer_name || null, buyer_phone: r.buyer_phone || null,
+      note: r.note || null, stock_before: before, stock_taken: taken, stock_short: short, short_checked: false, created_by: who, created_at: now(), undone: false, undone_at: null });
+    log('sale', ref, 'create', { quantity: [null, r.quantity] }); log('variant', x.v.product_code, 'offline_sale', { quantity: [before, before - taken] });
+    if (short) warnings.push({ reference: ref, product_code: x.v.product_code, description, sold: r.quantity, in_stock: before, short });
+    out.push({ reference: ref, product_code: x.v.product_code, description, quantity: r.quantity, stock_after: before - taken });
+  }
+  return { batch, sales: out, warnings };
+}
+function attentionDemo() {
+  const active = allVariants().filter(({ v, p }) => ['draft', 'published'].includes(v.status) && p.status !== 'deleted');
+  const warnings = S.sales.filter((s) => s.stock_short > 0 && !s.short_checked && !s.undone)
+    .map((s) => ({ reference: s.reference, product_code: s.product_code, description: s.description, sold: s.quantity, in_stock: s.stock_before, short: s.stock_short, sold_on: s.sold_on }));
+  const a = {
+    enquiries_new: S.enquiries.filter((e) => e.status === 'New').length,
+    enquiries_waiting: S.enquiries.filter((e) => e.status === 'New' && Date.parse(e.created_at) < Date.now() - 2 * 864e5).length, follow_up_days: 2,
+    bulk_new: (S.bulk || []).filter((b) => b.status === 'New').length, custom_new: (S.custom || []).filter((b) => b.status === 'New').length,
+    feedback_pending: S.feedback.filter((f) => f.status === 'pending').length,
+    out_of_stock: active.filter(({ v }) => v.quantity === 0).length, low_stock: active.filter(({ v }) => v.quantity > 0 && v.quantity <= LOW).length, low_threshold: LOW,
+    stock_warnings: warnings,
+    no_photo: S.products.filter((p) => p.status === 'published' && !p.photo && !p.variants.some((v) => v.photo)).map((p) => p.name).sort(),
+  };
+  a.total = a.enquiries_new + a.bulk_new + a.custom_new + a.feedback_pending + a.out_of_stock + a.low_stock + warnings.length;
+  return a;
+}
+function dashboardDemo(key) {
+  const nowD = new Date(), days = { 7: 7, 30: 30, 90: 90 }[key] || 30;
+  let start, prevStart, prevEnd, label;
+  if (key === 'year') { start = new Date(Date.UTC(nowD.getUTCFullYear(), 0, 1)); prevStart = new Date(Date.UTC(nowD.getUTCFullYear() - 1, 0, 1)); prevEnd = new Date(nowD); prevEnd.setUTCFullYear(nowD.getUTCFullYear() - 1); label = `This year (since 1 January ${nowD.getUTCFullYear()})`; }
+  else { start = new Date(nowD - days * 864e5); prevStart = new Date(start - days * 864e5); prevEnd = start; label = `Last ${days} days`; }
+  const inR = (iso, a, b) => iso >= a.toISOString() && iso < b.toISOString();
+  const dayIn = (d, a, b) => d >= dayStr(a) && d <= dayStr(b);
+  const cur = S.enquiries.filter((e) => inR(e.created_at, start, nowD)), prev = S.enquiries.filter((e) => inR(e.created_at, prevStart, prevEnd));
+  const pcs = (list) => list.reduce((s, e) => s + e.lines.reduce((t, l) => t + l.quantity, 0), 0);
+  const live = S.sales.filter((s) => !s.undone);
+  const curS = live.filter((s) => dayIn(s.sold_on, start, nowD)), prevS = live.filter((s) => dayIn(s.sold_on, prevStart, prevEnd));
+  const sold = (l) => l.reduce((s, x) => s + x.quantity, 0);
+  const buckets = [];
+  if (key === 'year') for (let m = 0; m <= nowD.getUTCMonth(); m++) buckets.push({ label: new Date(Date.UTC(nowD.getUTCFullYear(), m, 1)).toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' }), a: new Date(Date.UTC(nowD.getUTCFullYear(), m, 1)), b: new Date(Date.UTC(nowD.getUTCFullYear(), m + 1, 1)) });
+  else { const step = days === 7 ? 1 : 7, n = Math.ceil(days / step);
+    for (let k = n - 1; k >= 0; k--) { const b = new Date(nowD - k * step * 864e5), a = new Date(Math.max(b - step * 864e5, start));
+      buckets.push({ label: step === 1 ? a.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }) : a.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), a, b }); } }
+  const series = buckets.map(({ label: l, a, b }, k) => { const last = k === buckets.length - 1;
+    const e = cur.filter((x) => inR(x.created_at, a, last ? new Date(+b + 1) : b));
+    return { label: l, enquiries: e.length, enquiry_pieces: pcs(e), sold_pieces: sold(curS.filter((s) => s.sold_on >= dayStr(a) && (last ? s.sold_on <= dayStr(b) : s.sold_on < dayStr(b)))) }; });
+  const dv = new Map(); const add = (c, k, n) => { const x = dv.get(c) || { asked: 0, sold: 0 }; x[k] += n; dv.set(c, x); };
+  for (const e of cur) for (const l of e.lines) add(l.product_code, 'asked', l.quantity);
+  for (const x of curS) add(x.product_code, 'sold', x.quantity);
+  const byP = new Map();
+  for (const [c, x] of dv) { const f = findV(c); if (!f) continue; const p = byP.get(f.p.slug) || { slug: f.p.slug, name: f.p.name, category: f.p.category, asked: 0, sold: 0 }; p.asked += x.asked; p.sold += x.sold; byP.set(f.p.slug, p); }
+  const top = [...byP.values()].map((p) => ({ ...p, total: p.asked + p.sold })).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)).slice(0, 10);
+  const cats = {}; for (const p of byP.values()) { cats[p.category] = cats[p.category] || { category: p.category, asked: 0, sold: 0 }; cats[p.category].asked += p.asked; cats[p.category].sold += p.sold; }
+  const active = allVariants().filter(({ v, p }) => ['draft', 'published'].includes(v.status) && p.status !== 'deleted');
+  const byCat = {}; for (const { v, p } of active) { byCat[p.category] = byCat[p.category] || { category: p.category, pieces: 0, variants: 0, out: 0 }; byCat[p.category].pieces += v.quantity; byCat[p.category].variants++; if (!v.quantity) byCat[p.category].out++; }
+  const restock = active.map(({ v, p }) => { const x = dv.get(v.product_code) || { asked: 0, sold: 0 }; return { product_code: v.product_code, name: p.name, details: v.details || v.name, stock: v.quantity, demand: x.asked + x.sold }; })
+    .filter((r) => r.stock === 0 || r.stock <= LOW || (r.demand > 0 && r.demand >= r.stock))
+    .sort((a, b) => ((b.stock === 0 && b.demand > 0) - (a.stock === 0 && a.demand > 0)) || (b.demand - b.stock) - (a.demand - a.stock) || a.stock - b.stock).slice(0, 20);
+  const count = (list) => { const o = {}; for (const r of list || []) o[r.status] = (o[r.status] || 0) + 1; return o; };
+  const places = {}; for (const x of curS) { const k = x.place || 'Place not given'; places[k] = (places[k] || 0) + x.quantity; }
+  const statuses = {}; for (const e of cur) statuses[e.status] = (statuses[e.status] || 0) + 1;
+  return {
+    period: { key: String(key === 'year' ? 'year' : days), label, from: dayStr(start), to: dayStr(nowD) }, attention: attentionDemo(),
+    enquiries: { count: cur.length, pieces: pcs(cur), prev_count: prev.length, prev_pieces: pcs(prev), whatsapp: cur.filter((e) => e.channel === 'whatsapp').length, email: cur.filter((e) => e.channel === 'email').length,
+      with_account: cur.filter((e) => e.user_id).length, without_account: cur.filter((e) => !e.user_id).length, statuses, replied: 0, median_reply_hours: null },
+    offline: { pieces: sold(curS), prev_pieces: sold(prevS), lines: curS.length, places: Object.entries(places).map(([place, n]) => ({ place, pieces: n })).sort((a, b) => b.pieces - a.pieces) },
+    series,
+    popular: { top, categories: Object.values(cats).map((c) => ({ ...c, total: c.asked + c.sold })).sort((a, b) => b.total - a.total),
+      not_asked: S.products.filter((p) => p.status === 'published' && !byP.has(p.slug)).map((p) => p.name).sort() },
+    inventory: { pieces: active.reduce((s, { v }) => s + v.quantity, 0), variants: active.length, out_of_stock: active.filter(({ v }) => !v.quantity).length,
+      low: active.filter(({ v }) => v.quantity > 0 && v.quantity <= LOW).length, low_threshold: LOW, categories: Object.values(byCat).sort((a, b) => b.pieces - a.pieces), restock },
+    requests: { bulk: count(S.bulk), custom: count(S.custom) },
+  };
+}
+
 const me = () => S.users.find((u) => u.id === S.me) || null;
 const pubUser = (u) => u && ({ id: u.id, role: u.role, full_name: u.full_name, email: u.email, mobile: u.mobile, date_of_birth: u.date_of_birth || null,
   email_verified: !!u.email_verified, mobile_verified: !!u.mobile_verified, must_change_password: !!u.must_change_password, staff_role: u.role === 'admin' ? (u.staff_role || 'owner') : null });
@@ -477,6 +571,30 @@ async function route(method, path, body = {}) {
     if (body.notes !== undefined) { const n = body.notes.trim() || null; if (n !== (e.notes || null)) log('enquiry', e.reference, 'notes', { notes: [e.notes ? 'had notes' : 'empty', n ? 'edited' : 'cleared'] }); e.notes = n; }
     return { ok: true, status: e.status, notes: e.notes || null };
   }
+  if (p === '/admin/attention') return attentionDemo();
+  if (p === '/admin/dashboard') return dashboardDemo(String(q.period || '30'));
+  if (p === '/admin/sales' && method === 'GET') {
+    const from = q.from || '0000', to = q.to || '9999';
+    return { sales: S.sales.filter((s) => s.sold_on >= from && s.sold_on <= to), places: [...new Set(S.sales.map((s) => s.place).filter(Boolean))], owner: true };
+  }
+  if (p === '/admin/sales' && method === 'POST') {
+    const lines = (body.lines || []).filter((l) => l.product_code);
+    if (!body.sold_on || body.sold_on > dayStr(Date.now())) err(400, 'VALIDATION', 'The date cannot be in the future', [{ field: 'sold_on', message: 'The date cannot be in the future' }]);
+    if (!lines.length) err(400, 'VALIDATION', 'Add at least one piece', [{ field: 'lines', message: 'Add at least one piece' }]);
+    lines.forEach((l, i) => { if (!(Number(l.quantity) >= 1)) err(400, 'VALIDATION', 'At least 1 piece', [{ field: `lines.${i}.quantity`, message: 'At least 1 piece' }]); });
+    return recordSalesDemo(lines.map((l) => ({ ...l, quantity: Number(l.quantity), sold_on: body.sold_on, place: body.place, buyer_name: body.buyer_name, buyer_phone: body.buyer_phone, note: body.note })), me() ? me().email : 'admin');
+  }
+  if ((m = M(/^\/admin\/sales\/([\w-]+)\/undo$/)) && method === 'POST') {
+    const x = S.sales.find((s) => s.reference === m[1]); if (!x) err(404, 'NOT_FOUND', 'Sale not found.');
+    if (x.undone) err(409, 'ALREADY_UNDONE', 'This sale was already undone.');
+    const f = findV(x.product_code); if (f) f.v.quantity += x.stock_taken;
+    x.undone = true; x.undone_at = now(); log('sale', x.reference, 'undo'); return { ok: true, stock_after: f ? f.v.quantity : null };
+  }
+  if ((m = M(/^\/admin\/sales\/([\w-]+)\/checked$/)) && method === 'POST') {
+    const x = S.sales.find((s) => s.reference === m[1]); if (!x) err(404, 'NOT_FOUND', 'Sale not found.');
+    x.short_checked = true; return { ok: true };
+  }
+  if (p === '/admin/sales/import') err(400, 'VALIDATION', 'Uploading sales from Excel works on the real website, not in this preview.');
   err(404, 'NOT_FOUND', 'Unknown API route.');
 }
 

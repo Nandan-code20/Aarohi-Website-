@@ -12,7 +12,7 @@
     "backup": "node scripts/backup.js",
     "launch-check": "node scripts/launch-check.js",
     "backup-report": "node scripts/backup-report.js",
-    "test": "node --test --test-concurrency=1 test/auth.test.js test/admin.test.js test/customer.test.js test/team.test.js test/custom.test.js test/analytics.test.js test/deploy.test.js test/instagram.test.js test/guest.test.js test/followup.test.js test/launch.test.js"
+    "test": "node --test --test-concurrency=1 test/auth.test.js test/admin.test.js test/customer.test.js test/team.test.js test/custom.test.js test/analytics.test.js test/deploy.test.js test/instagram.test.js test/guest.test.js test/followup.test.js test/launch.test.js test/sales.test.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

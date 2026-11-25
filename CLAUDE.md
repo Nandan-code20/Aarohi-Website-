@@ -14,10 +14,10 @@ npm run seed                                  # only on an empty database (refus
 npm run create-admin -- admin123@gmail.com 'admin@123'   # local only; refused with NODE_ENV=production
 npm run launch-check                          # what must be fixed before going live (docs/LAUNCH-CHECKLIST.md)
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 70 tests, temp DB per file
+npm test                                      # node:test + supertest, 79 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
-Browser checks: `sh tests-e2e/run.sh` (102 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
+Browser checks: `sh tests-e2e/run.sh` (104 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
 
 **Definition of done for every task:** `npm test` passes in `server/`, `npm run build` passes in `client/`,
 tests added/updated, `CHANGELOG.md` updated, one commit with a clear message.
@@ -28,12 +28,12 @@ server/src/app.js          express app: helmet CSP, rate limits, routers, SPA sh
 server/src/config.js       ALL settings from env vars (documented in server/.env.example)
 server/src/schema.sql      tables (idempotent CREATE IF NOT EXISTS)
 server/src/db.js           opens SQLite (WAL) + additive migrations in migrate() — new columns go here
-server/src/routes/*.js     auth, admin (products), customer (wishlist/enquiries), bulk, feedback, team
+server/src/routes/*.js     auth, admin (products), customer (wishlist/enquiries), bulk, feedback, team, sales (offline sales + dashboard)
 server/src/lib/            catalogue (IDs/SKUs, public listing), mailer, sms, audit, text, security
 server/test/*.test.js      add new test files to the "test" script in server/package.json
 client/src/App.jsx         routes + CSS import order (tokens → styles → theme → ui; last wins)
 client/src/pages/          Home, Collection (/collection: categories + full collection), Product, Wishlist (enquiry list), Corporate, Info (About/FAQ/Contact/Privacy/Terms), Auth, Feedback
-client/src/admin/Admin.jsx all admin tabs in one file
+client/src/admin/Admin.jsx admin tabs (Dashboard.jsx and Sales.jsx are separate: dashboard + offline sales)
 client/src/content/        editable wording (site.js: ORG, FAQ, BULK, LEGAL; home.js)
 client/src/motion.js       shared Motion helpers that respect reduced motion
 client/src/demo/           static preview build (vite.demo.config.js) with demo data
@@ -56,6 +56,8 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Uploaded images: base64 JSON → `sharp` → WebP (EXIF stripped), 480/960/1600 px copies. `/uploads` is **public static**.
   Customer files (custom-order pictures) go to `config.privateDir` (`PRIVATE_UPLOADS_DIR`) and are served only by an admin route.
 - Prices: whole rupees (INTEGER). Public API never exposes stock numbers; prices public only when `SHOW_PRICES=true`.
+- Stock changes only by hand (Admin, spreadsheet) or by an offline sale (`routes/sales.js`, which also logs it); the admin
+  dashboard shows counts and pieces, never money (owner, 25 Nov 2026).
 - New settings: add to `config.js` **and** `.env.example` with a comment (and `deploy/aarohi.env.example` if production needs it).
 - Production layout (VPS): code in /opt/aarohi/releases/<date> (current → live), settings /etc/aarohi/aarohi.env (linked as
   server/.env), data /var/lib/aarohi, backups /var/backups/aarohi. The systemd unit makes everything else read-only:

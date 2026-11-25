@@ -118,11 +118,25 @@ export function AppProvider({ children }) {
     await api('/auth/logout', { method: 'POST' }).catch(() => {}); setUser(null);
   }, []);
 
+  // Admin "needs attention" count (Dashboard tab and the header's Admin button), owner 25 Nov 2026. Admins only.
+  const [attention, setAttention] = useState(null);
+  const isAdmin = !!(user && user.role === 'admin' && !user.must_change_password);
+  const refreshAttention = useCallback(() => {
+    if (!isAdmin) { setAttention(null); return Promise.resolve(); }
+    return api('/admin/attention').then(setAttention).catch(() => {});
+  }, [isAdmin]);
+  useEffect(() => {
+    refreshAttention();
+    if (!isAdmin) return undefined;
+    const t = setInterval(refreshAttention, 120000);   // every 2 minutes while an admin has the site open
+    return () => clearInterval(t);
+  }, [isAdmin, refreshAttention]);
+
   const wishlist = useMemo(() => (user ? serverList : guestItems(guest, products)), [user, serverList, guest, products]);
   const wishlistCount = wishlist.reduce((s, i) => s + i.quantity, 0);
   const value = useMemo(() => ({ user, setUser, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist,
-    products, productsError, loadProducts, toast, notify, logout, query, setQuery, drawer, setDrawer, showPrices, instagram }),
-  [user, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist, products, productsError, loadProducts, toast, notify, logout, query, drawer, showPrices, instagram]);
+    products, productsError, loadProducts, toast, notify, logout, query, setQuery, drawer, setDrawer, showPrices, instagram, attention, refreshAttention }),
+  [attention, refreshAttention, user, refreshMe, wishlist, wishlistCount, addToWishlist, setQuantity, removeItem, loadWishlist, products, productsError, loadProducts, toast, notify, logout, query, drawer, showPrices, instagram]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

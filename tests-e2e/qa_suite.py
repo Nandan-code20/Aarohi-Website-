@@ -583,7 +583,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Price change shows on the product page and in the change log')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('AAR-044')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('AAR-044')
         pg.locator('#p-AAR-044').fill('40'); pg.get_by_role('button', name='Save', exact=True).click()
         expect(pg.locator('.toast').last).to_contain_text('AAR-044 saved')
         pg.goto(BASE + '/product/diya'); expect(pg.locator('.price-big')).to_have_text('₹40')
@@ -592,7 +592,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Single-piece photo: uploaded in Admin, shown as the small picture beside the slideshow, in step with it')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Sling Bag')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Sling Bag')
         pg.locator('#ph-adminproductsslingbagsinglephoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
         expect(pg.locator('.toast').last).to_contain_text('Photo saved for Sling Bag (single piece)')
         c2, p2 = new_page(browser, 1280, 900); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle'); p2.mouse.move(5, 700)
@@ -620,7 +620,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Photo upload, description edit show on the site')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Thorana')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Thorana')
         pg.locator('#ph-adminproductsthoranaphoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
         expect(pg.locator('.toast').last).to_contain_text('Photo saved for Thorana')
         sec = pg.locator('section', has=pg.get_by_role('heading', name='Thorana', exact=True))
@@ -631,7 +631,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Archive hides an item; customer wishlist marks it unavailable; restore brings it back')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('AAR-005')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('AAR-005')
         pg.locator('tr', has_text='AAR-005').get_by_role('button', name='Archive').click(); expect(pg.locator('.toast').last).to_contain_text('archived')
         c2, p2 = new_page(browser); login(p2, 'asha@example.com', 'secret123'); p2.wait_for_url(HOME); p2.goto(BASE + '/enquiry-list')
         expect(p2.get_by_text('No longer available')).to_be_visible(); c2.close()
@@ -640,7 +640,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Delete needs a second click, record is kept (Show deleted)')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('AAR-055')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('AAR-055')
         row = pg.locator('tr', has_text='AAR-055'); row.get_by_role('button', name='Delete').click()
         expect(row.get_by_role('button', name='Confirm delete')).to_be_visible(); row.get_by_role('button', name='Confirm delete').click()
         expect(pg.locator('.toast').last).to_contain_text('deleted'); expect(pg.locator('tr', has_text='AAR-055')).to_have_count(0)
@@ -661,10 +661,10 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Slideshow position set in admin changes the front page')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Diya')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Diya')
         pg.locator('#f-diya').fill('0'); pg.locator('#f-diya').fill('1')
         pg.locator('.featured-edit', has=pg.locator('#f-diya')).get_by_role('button', name='Save').click(); expect(pg.locator('.toast').last).to_contain_text('slideshow position 1')
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Sling Bag')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Sling Bag')
         pg.locator('#f-sling-bag').fill('0'); pg.locator('.featured-edit', has=pg.locator('#f-sling-bag')).get_by_role('button', name='Save').click()
         pg.goto(BASE + '/'); pg.wait_for_load_state('networkidle'); expect(pg.locator('.slide-caption a').last).to_have_text('Diya')
     _()
@@ -698,7 +698,7 @@ with sync_playwright() as p:
     _()
     @check('Admin', 'Occasion tags appear as a filter on the home page')
     def _():
-        pg.goto(BASE + '/admin'); pg.get_by_label('Search products').fill('Diya')
+        pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Diya')
         pg.locator('#o-diya').fill('Diwali, Housewarming'); pg.locator('.featured-edit', has=pg.locator('#o-diya')).get_by_role('button', name='Save').click()
         expect(pg.locator('.toast').last).to_contain_text('Occasions saved')
         pg.goto(BASE + '/collection'); pg.get_by_role('group', name='Occasion').get_by_role('button', name='Diwali').click(); expect(pg.locator('.floor > li')).to_have_count(1)
@@ -735,6 +735,57 @@ with sync_playwright() as p:
         pg.reload(); pg.get_by_role('tab', name='Enquiries').click()
         expect(pg.locator('tr', has_text=ref).get_by_label(f'Team notes for {ref}')).to_have_value('Called on Monday, wants red zari')
         return f'{ref}: replied, notes kept after reload'
+    _()
+    def stock_of(code):
+        r = pg.request.get(BASE + '/api/admin/products?include_deleted=1').json()
+        return next(v['quantity'] for p_ in r['products'] for v in p_['variants'] if v['product_code'] == code)
+    @check('Admin', 'Dashboard opens first: badge on the tab and the header, needs attention, period buttons, Excel report')
+    def _():
+        pg.goto(BASE + '/admin')
+        expect(pg.get_by_role('tab', selected=True)).to_contain_text('Dashboard')
+        att = pg.request.get(BASE + '/api/admin/attention').json()
+        if att['total']:
+            expect(pg.get_by_role('tab', name=re.compile(rf'^Dashboard, {att["total"]} th'))).to_be_visible()
+            expect(pg.locator('header .nav-account .count-badge')).to_have_text(str(att['total']))
+        expect(pg.get_by_role('heading', name='Needs attention')).to_be_visible()
+        expect(pg.get_by_role('heading', name=re.compile('How Aarohi is doing'))).to_contain_text('Last 30 days')
+        pg.get_by_role('group', name='Period').get_by_role('button', name='7 days').click()
+        expect(pg.get_by_role('heading', name=re.compile('How Aarohi is doing'))).to_contain_text('Last 7 days')
+        expect(pg.locator('.dash-col')).to_have_count(7)
+        assert '₹' not in pg.locator('.dash').inner_text(), 'no money on the dashboard'
+        with pg.expect_download() as dl: pg.get_by_role('button', name='Download Excel report').click()
+        assert dl.value.suggested_filename.startswith('Aarohi-report-'), dl.value.suggested_filename
+        return f'badge {att["total"]}; report {dl.value.suggested_filename}'
+    _()
+    @check('Admin', 'Offline sale: recorded on the dashboard lowers stock; a sale above stock warns and is flagged until Checked; Undo puts stock back')
+    def _():
+        pg.goto(BASE + '/admin'); pg.get_by_role('button', name='Record an offline sale').click()
+        f = pg.locator('#dash-sale')
+        before = stock_of('AAR-016'); before2 = stock_of('AAR-015')
+        f.get_by_label('Where (optional)').fill('Diwali mela, Malleswaram')
+        f.locator('#ds-piece-0').select_option('AAR-016'); f.get_by_label('How many').fill('2')
+        f.get_by_role('button', name='Add another piece').click(); expect(f.locator('#ds-piece-1')).to_be_focused()
+        f.locator('#ds-piece-1').select_option('AAR-015'); f.locator('#ds-qty-1').fill(str(before2 + 3))
+        expect(f.get_by_text(re.compile(f'Only {before2} in stock'))).to_be_visible()
+        f.get_by_role('button', name='Save sale').click()
+        expect(pg.locator('.toast').last).to_contain_text(f'Sale recorded: {before2 + 5} pieces')
+        expect(f.get_by_role('alert')).to_contain_text('the stock count was wrong')
+        assert stock_of('AAR-016') == before - 2 and stock_of('AAR-015') == 0
+        att = pg.get_by_role('region', name='Needs attention') if pg.get_by_role('region', name='Needs attention').count() else pg.locator('section[aria-labelledby="dash-att"]')
+        warn = att.locator('li', has_text='Stock was wrong for')
+        expect(warn).to_have_count(1); warn.get_by_role('button', name='Checked').click()
+        expect(att.locator('li', has_text='Stock was wrong for')).to_have_count(0)
+        pg.get_by_role('tab', name='Sales').click()
+        row = pg.locator('tr', has_text='AAR-016').first
+        expect(row).to_contain_text('Diwali mela, Malleswaram')
+        row.get_by_role('button', name=re.compile('^Undo')).click()
+        row.get_by_role('button', name=re.compile('^Undo\\? Click again')).click()
+        expect(pg.locator('.toast').last).to_contain_text('stock put back')
+        assert stock_of('AAR-016') == before, (stock_of('AAR-016'), before)
+        expect(pg.locator('tr', has_text='AAR-016').first).to_contain_text('Undone')
+        with pg.expect_download() as dl: pg.get_by_role('button', name='Download the template').click()
+        assert dl.value.suggested_filename == 'Aarohi-offline-sales-template.xlsx'
+        return f'AAR-016 {before} → {before - 2} → {before}; AAR-015 → 0 with a warning'
     _()
     @check('Admin', 'Low stock, customers and change log tabs load')
     def _():
