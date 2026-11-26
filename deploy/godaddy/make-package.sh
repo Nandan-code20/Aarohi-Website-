@@ -18,7 +18,7 @@ echo "1/4 Building the website for the address root (/)"
 (cd "$ROOT/client" && VITE_BASE=/ npx vite build --outDir "$TMP/aarohi/client/dist" --emptyOutDir >/dev/null)
 echo "2/4 Copying the server"
 mkdir -p "$TMP/aarohi/server"
-(cd "$ROOT/server" && tar --exclude=./node_modules --exclude=./data --exclude=./.env --exclude=./test -cf - .) | tar -C "$TMP/aarohi/server" -xf -
+(cd "$ROOT/server" && tar --exclude=./node_modules --exclude=./data --exclude=./.env --exclude=./test --exclude='*.log' -cf - .) | tar -C "$TMP/aarohi/server" -xf -
 cp "$ROOT/deploy/godaddy/aarohi.env" "$TMP/aarohi/server/.env"
 echo "3/4 Writing package.json"
 cat > "$TMP/aarohi/package.json" <<'JSON'
