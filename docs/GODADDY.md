@@ -94,9 +94,20 @@ Then check `https://www.dsfindia.org/aarohi/collection` lands on `https://aarohi
 Make sure no WordPress page or post uses the slug `aarohi`.
 Also add **Aarohi** to the WordPress menu: Appearance → Menus → Custom Link → `https://aarohi.dsfindia.org`.
 
-## Later: updates and backups
-- **Updates:** you will get a new `aarohi-godaddy.zip`; upload it as a new version of the same app (step 4.3 showed
-  the data stays). Nothing else to do; new database tables are added by themselves.
+## Updates through GitHub — one repository for everything (26 Nov 2026)
+GoDaddy's Node.js Apps update an existing app only from **GitHub** (a zip can only create a new app). The whole
+project lives in **one private GitHub repository**; it is also the folder on DSF's computer
+(`E:\Website_builder\Aarohi-site`). The top-level `package.json` tells GoDaddy what to do:
+`npm install` runs `deploy/godaddy/install.js` (installs the server's libraries, builds the website for its own
+address, creates `server/.env` from `deploy/godaddy/aarohi.env` if missing) and `npm start` starts the server.
+1. GoDaddy → the app → **Connect GitHub** → sign in to GitHub, allow access to **this repository only** → branch
+   **`main`** → deploy. The first GitHub deploy is also the update test: the shop's data must still be there.
+2. Every later update: the new version is pushed to `main`; press **update** (or it updates by itself, if GoDaddy
+   offers automatic deploys). The data in `public/assets/aarohi-data/` is never in git, so an update cannot touch it.
+3. On the computer, `git pull` in `E:\Website_builder\Aarohi-site` keeps the local copy the same as GitHub.
+The zip (`deploy/godaddy/make-package.sh`) is only needed to create a new app from scratch.
+
+## Later: backups
 - **Backups:** GoDaddy's Node.js Apps have no scheduled jobs, so Aarohi's nightly backup does not run there. Until a
   "Download a full backup" button is added to Admin, download **Admin → Spreadsheet** (Products, Enquiries, Bulk,
   Custom, Customers) and **Dashboard → Download Excel report** every week and keep them in DSF's Google Drive.

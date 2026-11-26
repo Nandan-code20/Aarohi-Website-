@@ -634,3 +634,14 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - Tests: server 81 (new `first-run.test.js`).
 - Files: server/src/lib/first-run.js, src/index.js, src/config.js, .env.example, server/test/first-run.test.js,
   deploy/godaddy/make-package.sh, deploy/godaddy/aarohi.env, docs/GODADDY.md, docs/DEPLOYMENT.md, CLAUDE.md.
+
+## One repository for GitHub and GoDaddy (26 Nov 2026) — owner: "i want to keep it in one place instead of multiple"
+- GoDaddy updates an existing Node.js App only from GitHub, so the whole project is the repository: a top-level
+  `package.json` (`start` = the server; `postinstall` = `deploy/godaddy/install.js`, which installs the server's
+  libraries, builds the website for its own address with the build tools even under NODE_ENV=production, and creates
+  `server/.env` from `deploy/godaddy/aarohi.env` when missing; `AAROHI_SKIP_INSTALL=1` skips it, `AAROHI_BASE=/aarohi/`
+  builds for a folder). `/public/` (GoDaddy's kept folder with the shop's data) is in `.gitignore`.
+- Tried as GoDaddy would: fresh clone → `NODE_ENV=production npm install` → `npm start`: website built, shop filled,
+  admin created, database not served (404), data not seen by git; then a fresh copy of a newer version over it, keeping
+  only `public/`: stock change and admin kept, nothing re-seeded.
+- docs/GODADDY.md: "Updates through GitHub". The package log-file fix is in deploy/godaddy/make-package.sh.
