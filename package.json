@@ -1,0 +1,10 @@
+{
+  "name": "aarohi",
+  "private": true,
+  "description": "Aarohi — handmade by the women artisans of Dream School Foundation. Top level for GoDaddy Node.js Apps (docs/GODADDY.md); developers work in client/ and server/ as before.",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "postinstall": "node deploy/godaddy/install.js",
+    "start": "node server/src/index.js"
+  }
+}

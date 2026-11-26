@@ -4,3 +4,5 @@ client/dist-demo/
 server/data/
 server/.env
 *.log
+# the shop data on GoDaddy (kept between updates), never in git
+/public/
