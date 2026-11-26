@@ -259,6 +259,9 @@ new token (step 3) and paste it in again.
 
 ## Appendix — hosting other than a VPS
 
+**GoDaddy Web Hosting with "Node.js Apps" (DSF's plan, 26 Nov 2026): follow docs/GODADDY.md** (aarohi.dsfindia.org,
+zip from `sh deploy/godaddy/make-package.sh`).
+
 The VPS route above is the supported one. If DSF prefers not to run a VPS:
 
 - **cPanel "Setup Node.js App"** (some GoDaddy plans): Application root `aarohi-app/server` (outside `public_html`),

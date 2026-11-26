@@ -14,7 +14,7 @@ npm run seed                                  # only on an empty database (refus
 npm run create-admin -- admin123@gmail.com 'admin@123'   # local only; refused with NODE_ENV=production
 npm run launch-check                          # what must be fixed before going live (docs/LAUNCH-CHECKLIST.md)
 npm start                                     # http://localhost:3000/aarohi  (serves client/dist)
-npm test                                      # node:test + supertest, 79 tests, temp DB per file
+npm test                                      # node:test + supertest, 81 tests, temp DB per file
 ```
 Dev: keep `npm start` in `server/`, run `npm run dev` in `client/`, open http://localhost:5173/aarohi/ (Vite proxies `/aarohi/api` and `/aarohi/uploads`).
 Browser checks: `sh tests-e2e/run.sh` (104 checks, throw-away seeded server on port 3100) and `sh tests-e2e/run.sh responsive`; setup in `tests-e2e/README.md`.
@@ -38,6 +38,7 @@ client/src/content/        editable wording (site.js: ORG, FAQ, BULK, LEGAL; hom
 client/src/motion.js       shared Motion helpers that respect reduced motion
 client/src/demo/           static preview build (vite.demo.config.js) with demo data
 deploy/                    VPS: systemd unit, nginx files, install/update/backup/run scripts (see docs/DEPLOYMENT.md)
+                           godaddy/: `sh deploy/godaddy/make-package.sh` → zip for GoDaddy Node.js Apps (docs/GODADDY.md)
 docs/                      DECISIONS.md (owner decisions — read before changing behaviour), DESIGN.md, DEPLOYMENT.md
 ```
 

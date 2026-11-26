@@ -68,6 +68,11 @@ const config = {
     refreshHours: Math.max(1, Number(env('INSTAGRAM_REFRESH_HOURS', 6))),
     timeoutMs: Number(env('INSTAGRAM_TIMEOUT_MS', 10000)),
   },
+  // First start without a command line (src/lib/first-run.js): fill an empty shop, create the first admin.
+  firstRun: {
+    autoSeed: bool('AUTO_SEED', 'false'),
+    admin: { email: env('INITIAL_ADMIN_EMAIL', ''), password: env('INITIAL_ADMIN_PASSWORD', '') },
+  },
   contact: { whatsapp: env('CONTACT_WHATSAPP', '917204783332'), email: env('CONTACT_EMAIL', 'aarohi@dsfindia.org') },
 };
 

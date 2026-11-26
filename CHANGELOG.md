@@ -615,3 +615,22 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - Files: server/src/routes/sales.js (new), schema.sql, app.js, server/test/sales.test.js; client/src/admin/Dashboard.jsx,
   Sales.jsx, download.js (new), Admin.jsx, state.jsx, components/Layout.jsx, ui.css, demo/api-demo.js;
   tests-e2e/qa_suite.py, responsive_sweep.py.
+
+## GoDaddy Node.js Apps package (26 Nov 2026) — owner: "give the steps to add aarohi site" (DSF's plan has Node.js Apps)
+- **`sh deploy/godaddy/make-package.sh`** builds `aarohi-godaddy.zip` in the shape GoDaddy's upload guide asks for:
+  `package.json` at the top with `start` (and `postinstall` installing the server's libraries), the website built for
+  its own address (`/`), the server without data, and `server/.env` from `deploy/godaddy/aarohi.env` (no secrets).
+- The database, product photos and customers' pictures live in **`public/assets/aarohi-data/`**, the only folder
+  GoDaddy keeps between uploads; the zip never contains it, so an update cannot overwrite the shop.
+- **First start without a command line** (`src/lib/first-run.js`): `AUTO_SEED=true` fills an empty shop from the
+  master spreadsheet; `INITIAL_ADMIN_EMAIL` + `INITIAL_ADMIN_PASSWORD` create the first admin when there is none
+  (temporary password; production rules of create-admin apply). Both do nothing on later starts.
+- **docs/GODADDY.md**: the steps — add the app, first login, a safety test (database not downloadable; data survives a
+  re-upload), attach **aarohi.dsfindia.org** (never the main domain), the WordPress redirect from dsfindia.org/aarohi,
+  e-mail settings, updates and weekly downloads instead of the nightly backup.
+- Tried here as GoDaddy would run it: clean folder → `npm install` → `npm start` with the admin settings: shop filled
+  (25 products, photos), admin created, data in `public/assets/aarohi-data`, the database not served by the app (404);
+  then everything except `public/` replaced and started again: data, admin and stock change kept, nothing re-seeded.
+- Tests: server 81 (new `first-run.test.js`).
+- Files: server/src/lib/first-run.js, src/index.js, src/config.js, .env.example, server/test/first-run.test.js,
+  deploy/godaddy/make-package.sh, deploy/godaddy/aarohi.env, docs/GODADDY.md, docs/DEPLOYMENT.md, CLAUDE.md.
