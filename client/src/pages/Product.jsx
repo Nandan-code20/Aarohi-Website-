@@ -5,7 +5,7 @@ import { api, rupees } from '../api.js';
 import { useApp } from '../state.jsx';
 import { Photo, Qty, StockLabel } from '../components/bits.jsx';
 import { ORG } from '../content/site.js';
-import { asset } from '../base.js';
+import { asset, BASE } from '../base.js';
 import { FeedbackList, Stars, useFeedback } from './Feedback.jsx';
 
 import { EASE } from '../motion.js';
@@ -100,7 +100,12 @@ export default function Product() {
   const summary = [...optionValues, ...extraChoices.map((c) => extra[c.name]).filter(Boolean)];
   const out = variant.stock_status === 'Made to order';
   // a quick question needs no account: it opens WhatsApp with the piece and price filled in
-  const askLink = `https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(`Hello Aarohi, I have a question about ${product.name}${summary.length ? ' – ' + summary.join(' · ') : ''} (${rupees(variant.price)}).`)}`;
+  // Quick question on WhatsApp (no account, nothing saved): names the piece, its Product ID and SKU (the same codes as in
+  // an enquiry, owner 3 Dec 2026) and links the page, so the team knows exactly which piece is meant.
+  const pageUrl = typeof window !== 'undefined' ? `${window.location.origin}${BASE}/product/${product.slug}` : '';
+  const askText = [`Hello Aarohi, I have a question about ${product.name}${summary.length ? ' – ' + summary.join(' · ') : ''} (${rupees(variant.price)}).`,
+    `Product ID: ${variant.product_code} · SKU: ${variant.sku}`, pageUrl].filter(Boolean).join('\n');
+  const askLink = `https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(askText)}`;
 
   function guard() {
     if (missingExtra.length) { setNeedChoice(true); return false; }

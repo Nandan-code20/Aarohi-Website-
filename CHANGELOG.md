@@ -645,3 +645,11 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   admin created, database not served (404), data not seen by git; then a fresh copy of a newer version over it, keeping
   only `public/`: stock change and admin kept, nothing re-seeded.
 - docs/GODADDY.md: "Updates through GitHub". The package log-file fix is in deploy/godaddy/make-package.sh.
+
+## Product page: the WhatsApp question carries the Product ID and SKU (3 Dec 2026) — owner: "in the product section … ask about this in whatsapp … the reference id of the product is not going"
+- "Ask about this on WhatsApp" (no account, nothing saved) now writes the chosen piece's **Product ID and SKU** — the
+  same codes the enquiry list sends for each piece — and a link to the product page, e.g.
+  "Hello Aarohi, I have a question about Tote Bag – Big · Hand painted (₹450). / Product ID: AAR-017 · SKU:
+  AAR-TOT-BG-PT-017 / https://aarohi.dsfindia.org/product/tote-bag". (An enquiry's own AR-… reference exists only for
+  sent enquiry lists, which are saved; a quick question is not saved, so it has no AR- number.)
+- Browser check updated; 104/104. Files: client/src/pages/Product.jsx, tests-e2e/qa_suite.py.

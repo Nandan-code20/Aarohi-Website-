@@ -350,12 +350,15 @@ with sync_playwright() as p:
         expect(pg.get_by_role('button', name='Decrease quantity')).to_be_disabled()
         q.fill('5000'); expect(q).to_have_value('999'); q.fill('0'); expect(q).to_have_value('1')
     _()
-    @check('Product', '"Ask about this on WhatsApp" needs no account and names the piece and price')
+    @check('Product', '"Ask about this on WhatsApp" needs no account and names the piece, price, Product ID, SKU and page')
     def _():
         pg.goto(BASE + '/product/tote-bag'); pg.get_by_role('radio', name='Big').click()
         href = pg.get_by_role('link', name='Ask about this on WhatsApp').get_attribute('href')
         from urllib.parse import unquote
-        assert href.startswith('https://wa.me/917204783332?text=') and 'Tote Bag – Big · Hand painted (₹450)' in unquote(href), unquote(href)[:120]
+        text = unquote(href); code = pg.locator('.pdp-info').get_attribute('data-sku')
+        assert href.startswith('https://wa.me/917204783332?text=') and 'Tote Bag – Big · Hand painted (₹450)' in text, text[:120]
+        assert f'SKU: {code}' in text and re.search(r'Product ID: AAR-\d{3}', text) and '/product/tote-bag' in text, text   # owner, 3 Dec 2026
+        return text.replace('\n', ' | ')
     _()
     @check('Product', 'Available / Made to order labels; no "No online payment…" line on the product page (owner, 21 Nov 2026)')
     def _():
