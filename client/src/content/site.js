@@ -56,7 +56,7 @@ export const LEGAL = { lastUpdated: '17 November 2026', approved: false, retenti
 export const ENQUIRY_REPLY = (e, rupees) => [
   `Hello ${String(e.customer_name || '').trim().split(/\s+/)[0] || 'there'}, this is Aarohi from Dream School Foundation.`,
   `Thank you for your enquiry ${e.reference}:`,
-  ...e.lines.map((l) => `• ${l.quantity} × ${l.description} (${rupees(l.unit_price)} each)`),
+  ...e.lines.map((l) => `• ${l.quantity} × ${l.description} (${rupees(l.unit_price)} each) — Product ID ${l.product_code}`),
   `Estimated total: ${rupees(e.estimated_total)}`,
   '',
   'We are checking availability and will confirm the final amount and delivery with you here.',

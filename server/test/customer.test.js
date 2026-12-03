@@ -59,8 +59,10 @@ test('enquiry message lists qty × ₹unit = ₹line and an estimated total, and
   assert.equal(r.body.estimated_total, 800 + 800 + 660);
   const t = r.body.text;
   assert.match(t, /^Hello Aarohi, I would like to enquire about:/);
-  assert.match(t, /1\. Tote Bag – Big · Zari edition \(AAR-TOT-BG-ZR-020\)\n {3}2 × ₹400 = ₹800/);
-  assert.match(t, /3\. Pencil Pouch – Patch work \(AAR-PCH-PN-PW-005\)\n {3}3 × ₹220 = ₹660/);
+  assert.match(t, /1\. Tote Bag – Big · Zari edition\n {3}Product ID: AAR-020 · SKU: AAR-TOT-BG-ZR-020\n {3}2 × ₹400 = ₹800/);
+  assert.match(t, /3\. Pencil Pouch – Patch work\n {3}Product ID: AAR-005 · SKU: AAR-PCH-PN-PW-005\n {3}3 × ₹220 = ₹660/);
+  // owner, 3 Dec 2026: every piece in the WhatsApp message carries its Product ID
+  assert.equal((t.match(/Product ID: AAR-\d{3}/g) || []).length, (t.match(/^\d+\. /gm) || []).length);
   assert.match(t, /Estimated total: ₹2,260/);
   assert.match(t, /Reference: AR-[A-Z0-9]{6}/);
   assert.ok(r.body.whatsapp_url.startsWith('https://wa.me/917204783332?text=Hello%20Aarohi'));
@@ -73,7 +75,7 @@ test('enquiry message lists qty × ₹unit = ₹line and an estimated total, and
 test('single-item enquiry from the product page; admin manages status', async () => {
   let r = await cust.post('/api/enquiries', { channel: 'email', items: [{ product_code: 'AAR-049', quantity: 1 }] });
   assert.equal(r.status, 201);
-  assert.match(r.body.text, /1\. Thorana – Traditional edition \(AAR-TRN-TRD-049\)\n {3}1 × ₹450 = ₹450/);
+  assert.match(r.body.text, /1\. Thorana – Traditional edition\n {3}Product ID: AAR-049 · SKU: AAR-TRN-TRD-049\n {3}1 × ₹450 = ₹450/);
   await createAdmin('admin123@gmail.com', 'Aarohi2026x', { temporary: false });
   const admin = await client(app).init();
   await admin.post('/api/auth/login', { email: 'admin123@gmail.com', password: 'Aarohi2026x' });

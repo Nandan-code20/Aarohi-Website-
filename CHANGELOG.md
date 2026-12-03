@@ -653,3 +653,18 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   AAR-TOT-BG-PT-017 / https://aarohi.dsfindia.org/product/tote-bag". (An enquiry's own AR-… reference exists only for
   sent enquiry lists, which are saved; a quick question is not saved, so it has no AR- number.)
 - Browser check updated; 104/104. Files: client/src/pages/Product.jsx, tests-e2e/qa_suite.py.
+
+## Every WhatsApp message about a piece carries its Product ID (3 Dec 2026) — owner: "for every product … no matter from where"
+- **Enquiry list / side panel** (and the same text in e-mails, receipts and the team alert): each piece now has its own
+  line `Product ID: AAR-020 · SKU: AAR-TOT-BG-ZR-020` under its name, before quantity × price.
+- **Product page** "Ask about this on WhatsApp" and the **green floating WhatsApp button while a product page is open**:
+  the same message (piece, options, price, Product ID, SKU, page link), from one helper (`client/src/lib/whatsapp.js`);
+  on other pages the button still asks a general question.
+- **Bulk request started from the enquiry list**: each piece is prefilled as "… (Product ID AAR-020) × 2", so the bulk
+  request's WhatsApp message carries the IDs too.
+- **Admin → Enquiries → Reply on WhatsApp**: each line ends "— Product ID AAR-020".
+- Unchanged (no piece involved): footer / contact / FAQ WhatsApp links, custom-order and bulk thank-you references.
+- Tests: server 81 (message layout, one Product ID per piece); browser 104/104 (enquiry message, floating button on and
+  off a product page, bulk prefill, admin reply).
+- Files: server/src/routes/customer.js, client/src/lib/whatsapp.js (new), pages/Product.jsx, components/Layout.jsx,
+  pages/Wishlist.jsx, content/site.js, demo/api-demo.js, server/test/customer.test.js, tests-e2e/qa_suite.py.

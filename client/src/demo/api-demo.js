@@ -337,7 +337,7 @@ async function route(method, path, body = {}) {
     const total = priced.reduce((s, l) => s + l.line_total, 0);
     const ref = 'AR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
     const out = ['Hello Aarohi, I would like to enquire about:', ''];
-    priced.forEach((l, i) => { out.push(`${i + 1}. ${l.description} (${l.sku})`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
+    priced.forEach((l, i) => { out.push(`${i + 1}. ${l.description}`); out.push(`   Product ID: ${l.product_code} · SKU: ${l.sku}`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
     out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${u.full_name}`, ...(u.email ? [`Email: ${u.email}`] : []), `Mobile: ${u.mobile}`, `Reference: ${ref}`);
     if (body.message) out.push('', `Note: ${body.message}`);
     const text = out.join('\n');

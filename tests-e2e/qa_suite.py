@@ -356,6 +356,10 @@ with sync_playwright() as p:
         href = pg.get_by_role('link', name='Ask about this on WhatsApp').get_attribute('href')
         from urllib.parse import unquote
         text = unquote(href); code = pg.locator('.pdp-info').get_attribute('data-sku')
+        float_text = unquote(pg.locator('.wa-float').get_attribute('href'))
+        assert float_text == text, 'floating WhatsApp button on a product page names the same piece: ' + float_text
+        pg.locator('footer').get_by_role('link', name='Contact').first.click(); expect(pg).to_have_url(re.compile('/contact$'))
+        assert 'Product ID' not in unquote(pg.locator('.wa-float').get_attribute('href')), 'away from a product page the button asks a general question'
         assert href.startswith('https://wa.me/917204783332?text=') and 'Tote Bag – Big · Hand painted (₹450)' in text, text[:120]
         assert f'SKU: {code}' in text and re.search(r'Product ID: AAR-\d{3}', text) and '/product/tote-bag' in text, text   # owner, 3 Dec 2026
         return text.replace('\n', ' | ')
@@ -480,6 +484,8 @@ with sync_playwright() as p:
         assert link.startswith('https://wa.me/917204783332?text='), link[:60]
         for must in ['2 × ₹400 = ₹800', '1 × ₹700 = ₹700', '3 × ₹220 = ₹660', 'Estimated total: ₹2,160', 'Reference: AR-']:
             assert must in text, must
+        pieces = len(re.findall(r'^\d+\. ', text, re.M))
+        assert pieces >= 3 and len(re.findall(r'Product ID: AAR-\d{3} · SKU: AAR-', text)) == pieces, text   # every piece has its ID
         return 'message checked line by line'
     _()
     @check('Enquiry', 'E-mail enquiry builds a mailto link with subject and body')
@@ -499,7 +505,7 @@ with sync_playwright() as p:
         from urllib.parse import unquote
         href = pg.get_by_role('link', name=re.compile('Open WhatsApp')).get_attribute('href'); assert 'Note: Please gift wrap, for 12 Nov' in unquote(href)
         pg.get_by_role('button', name=re.compile('bulk or corporate quote')).click()
-        expect(pg.get_by_label('Which pieces are you interested in?')).to_have_value(re.compile('Tote Bag – Big · Zari edition × 2'))
+        expect(pg.get_by_label('Which pieces are you interested in?')).to_have_value(re.compile(r'Tote Bag – Big · Zari edition \(Product ID AAR-\d{3}\) × 2'))
         assert int(pg.get_by_label('How many pieces?').input_value()) >= 6
     _()
     @check('Enquiry', 'Enquiries appear under Account with their status')
@@ -725,7 +731,7 @@ with sync_playwright() as p:
         reply = row.get_by_role('link', name=re.compile('Reply to .* on WhatsApp'))
         href = urllib.parse.unquote(reply.get_attribute('href'))
         assert re.match(r'https://wa\.me/\d{10,15}\?text=Hello ', href), href[:80]
-        assert ref in href and 'Estimated total: ₹' in href and '×' in href, href[:300]
+        assert ref in href and 'Estimated total: ₹' in href and '×' in href and 'Product ID AAR-' in href, href[:300]
         with ctx.expect_page() as pi: reply.click()
         pi.value.close()
         expect(pg.locator('.toast').last).to_contain_text('marked Contacted')

@@ -28,7 +28,7 @@ export default function Wishlist() {
   useEffect(() => { if (user) setWho((w) => ({ ...w, name: w.name || user.full_name || '', mobile: w.mobile || user.mobile || '', email: w.email || user.email || '' })); }, [user]);
   useEffect(() => { if (from && from.details) setTimeout(() => document.getElementById('g-name')?.focus(), 50); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // many pieces? turn the list into a bulk / corporate quote request
-  const toBulk = () => nav('/corporate-orders', { state: { products: wishlist.filter((i) => i.available).map((i) => `${i.description} × ${i.quantity}`).join('; '),
+  const toBulk = () => nav('/corporate-orders', { state: { products: wishlist.filter((i) => i.available).map((i) => `${i.description} (Product ID ${i.variant.product_code}) × ${i.quantity}`).join('; '),
     quantity: wishlist.filter((i) => i.available).reduce((s, i) => s + i.quantity, 0) } });
 
   if (user === undefined) return <div className="wrap page-head"><p className="soft">Loading…</p></div>;

@@ -68,7 +68,8 @@ function reference() {
 
 function messageText(lines, user, ref, total, message) {
   const out = ['Hello Aarohi, I would like to enquire about:', ''];
-  lines.forEach((l, i) => { out.push(`${i + 1}. ${l.description} (${l.sku})`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
+  // every piece with its Product ID and SKU (owner, 3 Dec 2026: the ID goes with every WhatsApp message about a piece)
+  lines.forEach((l, i) => { out.push(`${i + 1}. ${l.description}`); out.push(`   Product ID: ${l.product_code} · SKU: ${l.sku}`); out.push(`   ${l.quantity} × ${rupees(l.unit_price)} = ${rupees(l.line_total)}`); });
   out.push('', `Estimated total: ${rupees(total)}`, '', `Name: ${user.full_name}`);
   if (user.email) out.push(`Email: ${user.email}`);
   if (user.mobile) out.push(`Mobile: ${user.mobile}`);

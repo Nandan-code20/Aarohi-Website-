@@ -9,6 +9,7 @@ import { rupees } from '../api.js';
 import { matches } from '../lib/search.js';
 import { sendEnquiry } from '../pages/enquire.js';
 import LeaveDialog from './LeaveDialog.jsx';
+import { pieceQuestion, useCurrentPiece } from '../lib/whatsapp.js';
 import { acceptAnalytics, declineAnalytics, openAnalyticsSettings, pageView, useAnalytics } from '../lib/analytics.js';
 
 function WishlistCount({ n }) {
@@ -338,6 +339,7 @@ export function Toast() {
 
 export default function Layout() {
   const { pathname, hash } = useLocation();
+  const piece = useCurrentPiece();   // the piece on the product page, if one is open (lib/whatsapp.js)
   useEffect(() => {
     if (hash) { const el = document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView(); return; } }
     window.scrollTo(0, 0);
@@ -351,7 +353,7 @@ export default function Layout() {
       <EnquiryDrawer />
       <LeaveDialog admin={pathname.startsWith('/admin')} />
       {!pathname.startsWith('/admin') && (
-        <a className="wa-float" href={`https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent('Hello Aarohi, I have a question.')}`} target="_blank" rel="noopener" aria-label={`Chat with Aarohi on WhatsApp, ${ORG.whatsappDisplay}`}>
+        <a className="wa-float" href={`https://wa.me/${ORG.whatsapp}?text=${encodeURIComponent(piece ? pieceQuestion(piece) : 'Hello Aarohi, I have a question.')}`} target="_blank" rel="noopener" aria-label={`Chat with Aarohi on WhatsApp, ${ORG.whatsappDisplay}`}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2.4 1.2 4.6 3.1 6.1L5.4 21l4-2.1c.8.2 1.7.3 2.6.3 5 0 9-3.6 9-8.1S17 3 12 3Zm-3.5 9.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/></svg>
           <span>WhatsApp</span>
         </a>
