@@ -668,3 +668,14 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
   off a product page, bulk prefill, admin reply).
 - Files: server/src/routes/customer.js, client/src/lib/whatsapp.js (new), pages/Product.jsx, components/Layout.jsx,
   pages/Wishlist.jsx, content/site.js, demo/api-demo.js, server/test/customer.test.js, tests-e2e/qa_suite.py.
+
+## Front-page slideshow: big picture = collage of the product's variants (4 Dec 2026) — owner: "in small … the single product and in big … the collage of the same product with different variants"
+- The **big picture** of each slide is now a collage of that product's photos: its cover photo plus each variant's own
+  photo (Admin → Products → the variant's Photo), up to 4 — 2 side by side, 3 as one large and two small, 4 in a 2×2
+  grid, with thin cream gaps. A product with only one photo keeps a single full picture (with the slow zoom).
+  Today Sling Bag, Laptop Sleeve and Diaries have two photos each; adding variant photos fills the others.
+- The **small picture** shows the single-piece photo (Admin → Products → "Single-piece photo"), a close-up of the
+  cover until one is uploaded; it still changes with the big picture. Admin's cover-photo label mentions the collage.
+- Browser checks 105/105 (new: collage on slides with several photos, single picture otherwise, small picture in step).
+  A timing-dependent check (floating button after leaving a product page) now waits for the change.
+- Files: client/src/components/HeroSlideshow.jsx, ui.css, admin/Admin.jsx, tests-e2e/qa_suite.py.

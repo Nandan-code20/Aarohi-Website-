@@ -216,6 +216,20 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Next piece').click(); pg.wait_for_timeout(1300); assert cap() != second
         return f'{first} → {second}'
     _()
+    @check('Home', 'Slideshow: big picture is a collage of the product\'s variant photos (when it has several); small picture follows it')
+    def _():
+        c2, p2 = new_page(browser, 1280, 900); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle'); p2.mouse.move(5, 700)
+        p2.get_by_role('button', name='Pause the slideshow').click()
+        cap = lambda: p2.locator('.slide-caption a').last.inner_text()
+        seen = {}
+        for _k in range(8):
+            seen[cap()] = p2.locator('.hero-show .slide').last.locator('.collage img').count()
+            assert p2.locator('.hero-small').get_attribute('data-slug') == cap().lower().replace(' ', '-')
+            p2.get_by_role('button', name='Next piece').click(); p2.wait_for_timeout(1000)
+        assert seen.get('Sling Bag') == 2, seen       # Sling Bag has a cover and a variant photo
+        assert any(n == 0 for n in seen.values()), seen   # products with one photo keep a single full picture
+        c2.close(); return ', '.join(f'{k}: {v or 1}' for k, v in seen.items())
+    _()
     @check('Home', 'Slideshow does not move for visitors who reduce motion')
     def _():
         c2, p2 = new_page(browser, reduced_motion='reduce'); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle')
@@ -359,7 +373,7 @@ with sync_playwright() as p:
         float_text = unquote(pg.locator('.wa-float').get_attribute('href'))
         assert float_text == text, 'floating WhatsApp button on a product page names the same piece: ' + float_text
         pg.locator('footer').get_by_role('link', name='Contact').first.click(); expect(pg).to_have_url(re.compile('/contact$'))
-        assert 'Product ID' not in unquote(pg.locator('.wa-float').get_attribute('href')), 'away from a product page the button asks a general question'
+        expect(pg.locator('.wa-float')).not_to_have_attribute('href', re.compile('Product%20ID'))   # away from a product page: a general question
         assert href.startswith('https://wa.me/917204783332?text=') and 'Tote Bag – Big · Hand painted (₹450)' in text, text[:120]
         assert f'SKU: {code}' in text and re.search(r'Product ID: AAR-\d{3}', text) and '/product/tote-bag' in text, text   # owner, 3 Dec 2026
         return text.replace('\n', ' | ')

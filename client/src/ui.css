@@ -746,3 +746,12 @@ tr.is-undone td:last-child { text-decoration: none; }
 /* the piece list's long option names must not widen the form on small phones */
 .sale-form select, .sale-form input:not([type='checkbox']) { width: 100%; min-width: 0; max-width: 100%; }
 .sale-form .field, .sale-line > * { min-width: 0; }
+
+/* Front-page slideshow, big picture as a collage of the product's variants (owner, 4 Dec 2026). Thin cream gaps
+   between photos; same frame, caption and movement as before. */
+.slide-pic .collage { display: grid; gap: 4px; width: 100%; height: 100%; background: var(--cream); }
+.slide-pic .collage img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.slide-pic .collage.n2 { grid-template-columns: 1fr 1fr; }
+.slide-pic .collage.n3 { grid-template-columns: 3fr 2fr; grid-template-rows: 1fr 1fr; }
+.slide-pic .collage.n3 img:first-child { grid-row: 1 / span 2; }
+.slide-pic .collage.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }

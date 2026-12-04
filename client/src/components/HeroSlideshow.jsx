@@ -59,9 +59,10 @@ export default function HeroSlideshow({ show, fallback }) {
         <motion.div key={slide.slug} className="slide" custom={dir} variants={{ initial: move.initial, animate: move.animate, exit: move.exit }}
           initial="initial" animate="animate" exit="exit" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${n}: ${slide.name}`}>
           <Link to={`/product/${slide.slug}`} tabIndex={-1} aria-hidden="true" className="slide-pic">
-            <motion.img src={asset(slide.photo)} srcSet={slide.photo_srcset || undefined} sizes="(max-width: 860px) 100vw, 62vw" alt="" draggable="false"
-              initial={reduce || small || !started.current ? false : { transform: 'scale(1.06)' }}
-              animate={reduce || small ? undefined : { transform: 'scale(1)', transition: { duration: 6, ease: [0.23, 1, 0.32, 1] } }} />
+            {collageOf(slide).length > 1 ? <Collage photos={collageOf(slide)} /> : (
+              <motion.img src={asset(slide.photo)} srcSet={slide.photo_srcset || undefined} sizes="(max-width: 860px) 100vw, 62vw" alt="" draggable="false"
+                initial={reduce || small || !started.current ? false : { transform: 'scale(1.06)' }}
+                animate={reduce || small ? undefined : { transform: 'scale(1)', transition: { duration: 6, ease: [0.23, 1, 0.32, 1] } }} />)}
           </Link>
           <div className="slide-caption">
             <Link to={`/product/${slide.slug}`}>{slide.name}</Link>
@@ -79,6 +80,25 @@ export default function HeroSlideshow({ show, fallback }) {
       )}
       <p className="visually-hidden" aria-live={auto ? 'off' : 'polite'}>{`${slide.name}, ${index + 1} of ${n}`}</p>
     </section>
+  );
+}
+
+// Big picture (owner, 4 Dec 2026): a collage of the same product's variants — its cover photo and the variants' own
+// photos (Admin → Products → each variant's photo), up to 4: 2 side by side, 3 as one large and two small, 4 in a grid.
+// With only one photo it stays a single full picture (with the slow zoom).
+export function collageOf(p) {
+  const seen = new Set(), out = [];
+  for (const [src, srcset] of [[p.photo, p.photo_srcset], ...p.variants.map((v) => [v.photo, v.photo_srcset])]) {
+    if (src && !seen.has(src)) { seen.add(src); out.push({ src, srcset }); }
+  }
+  return out.slice(0, 4);
+}
+function Collage({ photos }) {
+  return (
+    <span className={`collage n${photos.length}`}>
+      {photos.map((ph, k) => <img key={ph.src} src={asset(ph.src)} srcSet={ph.srcset || undefined} alt="" draggable="false"
+        sizes={photos.length === 2 || (photos.length === 3 && k > 0) || photos.length === 4 ? '(max-width: 860px) 50vw, 31vw' : '(max-width: 860px) 100vw, 62vw'} />)}
+    </span>
   );
 }
 

@@ -255,7 +255,7 @@ function Products({ data, reload }) {
             <StatusActions status={p.status} base={`/admin/products/${p.slug}`} reload={reload} label={p.name} />
           </div>
           {p.status !== 'deleted' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <span className="small soft">Cover photo (shown on the home page and in the catalogue):</span>
+            <span className="small soft">Cover photo (shown on the home page and in the catalogue; with the variants' own photos it makes the front-page slideshow collage):</span>
             <PhotoControl photo={p.photo} endpoint={`/admin/products/${p.slug}/photo`} label={p.name} reload={reload} />
           </div>}
           {p.status !== 'deleted' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
