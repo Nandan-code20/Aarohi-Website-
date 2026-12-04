@@ -138,7 +138,14 @@ test('admin can upload, replace and remove photos; bad files are refused', async
   const img = await admin.get(r.body.photo);
   assert.equal(img.status, 200);
   const meta = await sharp(img.body).metadata();
-  assert.equal(meta.width, 1600, 'resized to 1600 px'); assert.equal(meta.format, 'webp');
+  assert.equal(meta.width, 1600, 'resized to 1600 px'); assert.equal(meta.height, 1600, 'a 2400 × 1200 photo becomes the 1600 × 1600 centre square'); assert.equal(meta.format, 'webp');
+  const small = await sharp((await admin.get(r.body.photo.replace('.webp', '-480.webp'))).body).metadata();
+  assert.equal(small.width, 480); assert.equal(small.height, 480, 'phone copies are square too');
+  // a small photo is enlarged to the same size (owner: every product photo the same size)
+  const tiny = await sharp({ create: { width: 300, height: 500, channels: 3, background: '#2f5d46' } }).png().toBuffer();
+  r = await admin.post('/api/admin/variants/AAR-004/photo', { data: 'data:image/png;base64,' + tiny.toString('base64') });
+  const m2 = await sharp((await admin.get(r.body.photo)).body).metadata();
+  assert.deepEqual([m2.width, m2.height], [1600, 1600]);
   r = await admin.post('/api/products/x', {});
   r = await admin.post('/api/admin/products/thorana/photo', { data: 'data:image/png;base64,' + png.toString('base64') });
   assert.equal(r.status, 200);
@@ -162,7 +169,12 @@ test('single-piece photo (slideshow small picture): upload, shown publicly with 
   const anon = await client(app).init();
   const before = (await anon.get('/api/products/tote-bag')).body.product;
   assert.equal(before.single_photo, null);
-  let r = await admin.post('/api/admin/products/tote-bag/single-photo', { data: 'data:image/png;base64,' + png.toString('base64') });
+  // a real-sized photo (well over the 200 KB limit of ordinary requests) must be accepted
+  const big = await sharp({ create: { width: 1600, height: 1600, channels: 3, noise: { type: 'gaussian', mean: 128, sigma: 60 } } }).jpeg({ quality: 95 }).toBuffer();
+  assert.ok(big.length > 400 * 1024, `test photo is ${big.length} bytes`);
+  let r = await admin.post('/api/admin/products/tote-bag/single-photo', { data: 'data:image/jpeg;base64,' + big.toString('base64') });
+  assert.equal(r.status, 200, 'large single-piece photo accepted');
+  r = await admin.post('/api/admin/products/tote-bag/single-photo', { data: 'data:image/png;base64,' + png.toString('base64') });
   assert.equal(r.status, 200); assert.match(r.body.single_photo, /^\/uploads\/up-.*\.webp$/);
   const after = (await anon.get('/api/products/tote-bag')).body.product;
   assert.equal(after.single_photo, r.body.single_photo);

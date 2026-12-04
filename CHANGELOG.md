@@ -679,3 +679,22 @@ Layout jumps were already near zero (CLS 0.001) and scrolling had no slow frames
 - Browser checks 105/105 (new: collage on slides with several photos, single picture otherwise, small picture in step).
   A timing-dependent check (floating button after leaving a product page) now waits for the change.
 - Files: client/src/components/HeroSlideshow.jsx, ui.css, admin/Admin.jsx, tests-e2e/qa_suite.py.
+
+## Admin photos: size guidance, square crop window, every photo the same size (4 Dec 2026) — owner: "message what is the size … fix to the same size … crop button … zoom in or zoom out … ratio should be fixed"
+- **Guidance:** Admin → Products shows "Square photo, at least 1200 × 1200 px (best 1600 × 1600 px), JPEG, PNG or
+  WebP, up to 10 MB …"; the same text is on each upload button (tooltip) and in the crop window. Photos smaller than
+  800 px get a warning that they may look blurry.
+- **Crop window** for every product photo (cover, variant, single-piece): a fixed square frame (1:1, the shape of
+  the website's tiles and product page); Zoom in / Zoom out buttons, a zoom slider, the mouse wheel; drag the photo
+  (or arrow keys, + / −) to choose what shows; "Use this photo" / Cancel; Esc closes. Shows "Your photo: W × H px →
+  saved as 1600 × 1600 px". No new libraries (`client/src/admin/PhotoCrop.jsx`, the site's existing pop-up).
+- **Same size every time:** the server now saves every product photo as exactly 1600 × 1600 px (centre square if
+  something else arrives; small photos enlarged), with square 480 / 960 px copies for phones. Customers' custom-order
+  pictures are not changed.
+- **Fixed a bug found while testing:** the larger upload allowance did not cover the single-piece photo address
+  (added 21 Nov) or the two Excel uploads (product prices, offline sales), so a real-sized single-piece photo, or an
+  Excel file over 200 KB, was refused. All of them now accept up to 15 MB.
+- Tests: server 81 (photos are 1600 × 1600 whatever is uploaded, phone copies square, small photos enlarged, a large
+  single-piece photo accepted); browser 105/105 (crop window: square frame, zoom, keyboard move, saved 1600 × 1600).
+- Files: client/src/admin/PhotoCrop.jsx (new), admin/Admin.jsx, ui.css; server/src/routes/admin.js, src/app.js,
+  server/test/admin.test.js; tests-e2e/qa_suite.py.

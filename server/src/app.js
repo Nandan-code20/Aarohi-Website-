@@ -48,7 +48,8 @@ function createApp({ limitScale = 1 } = {}) {
   const customJson = express.json({ limit: '8mb' });   // custom-order form with a reference image (max 5 MB, sent as base64)
   // Everything lives under BASE_PATH (/aarohi on dsfindia.org); the rest of the domain belongs to WordPress.
   const site = express.Router();
-  site.use((req, res, next) => (/^\/api\/admin\/(variants|products)\/[\w-]+\/photo$/.test(req.path) ? photoJson
+  // big bodies only where needed: product photos (cover, variant, single-piece) and the two Excel uploads
+  site.use((req, res, next) => (/^\/api\/admin\/((variants|products)\/[\w-]+\/(photo|single-photo)|import\/products|sales\/import)$/.test(req.path) ? photoJson
     : req.path === '/api/custom-orders' ? customJson : smallJson)(req, res, next));
   site.use(cookieParser());
   const limits = makeLimits(limitScale);

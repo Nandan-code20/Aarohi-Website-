@@ -54,7 +54,8 @@ docs/                      DECISIONS.md (owner decisions — read before changin
 - Statuses are a fixed list validated with `z.enum`; admin PATCH `/:ref` changes status and logs `{status:[before,after]}`.
 - All POST/PATCH need the `X-CSRF-Token` header (= `aarohi_csrf` cookie). Tests use `client(app)` from `test/helpers.js`.
 - Everything is under `config.basePath` (`/aarohi`); cookies are scoped to it. Never hard-code `/aarohi` — use `BASE_PATH`/`APP_URL`.
-- Uploaded images: base64 JSON → `sharp` → WebP (EXIF stripped), 480/960/1600 px copies. `/uploads` is **public static**.
+- Uploaded product photos: cropped square in Admin (`admin/PhotoCrop.jsx`), base64 JSON → `sharp` → always 1600 × 1600 WebP
+  (EXIF stripped) + square 480/960 copies. `/uploads` is **public static**. Big JSON bodies only on the routes listed in app.js.
   Customer files (custom-order pictures) go to `config.privateDir` (`PRIVATE_UPLOADS_DIR`) and are served only by an admin route.
 - Prices: whole rupees (INTEGER). Public API never exposes stock numbers; prices public only when `SHOW_PRICES=true`.
 - Stock changes only by hand (Admin, spreadsheet) or by an offline sale (`routes/sales.js`, which also logs it); the admin

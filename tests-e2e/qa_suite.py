@@ -617,6 +617,7 @@ with sync_playwright() as p:
     def _():
         pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Sling Bag')
         pg.locator('#ph-adminproductsslingbagsinglephoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
+        pg.get_by_role('dialog').get_by_role('button', name='Use this photo').click()   # the square crop window
         expect(pg.locator('.toast').last).to_contain_text('Photo saved for Sling Bag (single piece)')
         c2, p2 = new_page(browser, 1280, 900); p2.goto(BASE + '/'); p2.wait_for_load_state('networkidle'); p2.mouse.move(5, 700)
         cap = lambda: p2.locator('.slide-caption a').last.inner_text()
@@ -641,11 +642,20 @@ with sync_playwright() as p:
         login(pg, 'admin123@gmail.com', 'Aarohi2026x'); expect(pg).to_have_url(re.compile('/admin'))   # back in for the next checks
         return ' → '.join(h for h in heads if h.startswith('Add'))
     _()
-    @check('Admin', 'Photo upload, description edit show on the site')
+    @check('Admin', 'Photo upload through the square crop window (zoom, move; saved 1600 × 1600 px), description edit show on the site')
     def _():
         pg.goto(BASE + '/admin'); pg.get_by_role('tab', name='Products').click(); pg.get_by_label('Search products').fill('Thorana')
         pg.locator('#ph-adminproductsthoranaphoto').set_input_files(os.path.join(ROOT, 'client', 'public', 'img', 'painting-brush.webp'))
+        d = pg.get_by_role('dialog'); expect(d.get_by_role('heading', name='Crop the photo — Thorana')).to_be_visible()
+        expect(d).to_contain_text('saved as 1600 × 1600 px')
+        frame = d.locator('.crop-frame').bounding_box(); assert abs(frame['width'] - frame['height']) < 1, frame   # fixed square
+        d.get_by_role('button', name='Zoom in').click(); d.locator('.crop-frame').focus(); pg.keyboard.press('ArrowLeft'); pg.keyboard.press('+')
+        d.get_by_role('button', name='Use this photo').click()
         expect(pg.locator('.toast').last).to_contain_text('Photo saved for Thorana')
+        sec0 = pg.locator('section', has=pg.get_by_role('heading', name='Thorana', exact=True))
+        src = sec0.locator('.photo-ctl img').first.get_attribute('src')
+        size = pg.evaluate("(u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = u; })", src)
+        assert size == [1600, 1600], size
         sec = pg.locator('section', has=pg.get_by_role('heading', name='Thorana', exact=True))
         sec.get_by_label('Description (product page and catalogue)').fill('Hand-made thorana for the doorway.')
         sec.get_by_role('button', name='Save description').click(); expect(pg.locator('.toast').last).to_contain_text('Description saved')

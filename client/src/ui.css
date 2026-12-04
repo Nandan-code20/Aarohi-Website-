@@ -755,3 +755,19 @@ tr.is-undone td:last-child { text-decoration: none; }
 .slide-pic .collage.n3 { grid-template-columns: 3fr 2fr; grid-template-rows: 1fr 1fr; }
 .slide-pic .collage.n3 img:first-child { grid-row: 1 / span 2; }
 .slide-pic .collage.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+/* Admin photo crop window (owner, 4 Dec 2026): fixed square frame, zoom, drag. */
+.photo-guide { padding: 10px 12px; border-radius: var(--radius-sm, 8px); background: var(--cream-soft); border-left: 4px solid var(--olive); }
+.crop-modal .modal-box { max-width: min(480px, 100%); }
+.crop-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: start; width: min(416px, calc(100vw - 112px)); max-width: 100%; }
+.crop-box h2 { font-size: 1.25rem; }
+.crop-frame { position: relative; overflow: hidden; border-radius: 4px; background: #eee; touch-action: none; cursor: grab; justify-self: center;
+  outline: 2px solid var(--ink); outline-offset: 2px; }
+.crop-frame:active { cursor: grabbing; }
+.crop-frame:focus-visible { outline: 3px solid var(--terracotta); }
+.crop-frame img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; transform-origin: 0 0; }
+.crop-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; width: 100%; }
+.crop-zoom input[type='range'] { flex: 1 1 120px; }
+.crop-zoom input[type='range'] { flex: 1; min-width: 0; accent-color: var(--terracotta); }
+.crop-warn { color: var(--terracotta-dark); }
+.crop-actions { display: flex; flex-wrap: wrap; gap: 10px; }

@@ -6,6 +6,7 @@ import { saveFile } from '../catalogue/save.js';
 import { useApp } from '../state.jsx';
 import { ChangePassword } from '../pages/Auth.jsx';
 import { downloadFile } from './download.js';
+import PhotoCrop, { PHOTO_GUIDE } from './PhotoCrop.jsx';
 import Dashboard from './Dashboard.jsx';
 import Sales from './Sales.jsx';
 import { ENQUIRY_REPLY } from '../content/site.js';
@@ -93,20 +94,24 @@ function StatusActions({ status, base, reload, label }) {
 }
 
 // Upload / replace / remove a photo. The server converts it to WebP (max 1600 px).
+// Every product photo goes through the square crop window (owner, 4 Dec 2026): pick → zoom / position → saved at
+// 1600 × 1600 px (the server makes every photo that size too).
 function PhotoControl({ photo, endpoint, label, reload }) {
   const { notify } = useApp();
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(null);
   const id = `ph-${endpoint.replace(/\W/g, '')}`;
-  async function pick(e) {
-    const file = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { notify('Choose a JPEG, PNG or WebP photo.', 'bad'); return; }
-    if (file.size > 10 * 1024 * 1024) { notify('Photos can be up to 10 MB.', 'bad'); return; }
+  function pick(e) {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { notify('Choose a JPEG, PNG or WebP photo.', 'bad'); return; }
+    if (f.size > 10 * 1024 * 1024) { notify('Photos can be up to 10 MB. Choose a smaller file.', 'bad'); return; }
+    setFile(f);
+  }
+  async function upload(data) {
     setBusy(true);
-    try {
-      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-      await api(endpoint, { method: 'POST', body: { data } }); notify(`Photo saved for ${label}`); reload();
-    } catch (err) { notify(err.message, 'bad'); } finally { setBusy(false); }
+    try { await api(endpoint, { method: 'POST', body: { data } }); notify(`Photo saved for ${label}`); setFile(null); reload(); }
+    catch (err) { notify(err.message, 'bad'); } finally { setBusy(false); }
   }
   async function remove() {
     try { await api(endpoint, { method: 'POST', body: { remove: true } }); notify(`Photo removed from ${label}`); reload(); } catch (err) { notify(err.message, 'bad'); }
@@ -116,9 +121,10 @@ function PhotoControl({ photo, endpoint, label, reload }) {
       {photo ? <img src={photo} alt="" width="56" height="56" /> : <span className="photo-none">No photo</span>}
       <span style={{ display: 'grid', gap: 2 }}>
         <label htmlFor={id} className="link-btn small" style={{ cursor: 'pointer' }}>{busy ? 'Uploading…' : photo ? 'Replace' : 'Upload'}</label>
-        <input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="visually-hidden" disabled={busy} />
+        <input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="visually-hidden" disabled={busy} title={PHOTO_GUIDE} />
         {photo && <button type="button" className="link-btn small" onClick={remove}>Remove</button>}
       </span>
+      {file && <PhotoCrop file={file} title={label} onCancel={() => setFile(null)} onDone={upload} />}
     </div>
   );
 }
@@ -244,6 +250,7 @@ function Products({ data, reload }) {
           <input id="aq" type="search" placeholder="Search name, ID or SKU" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <label className="small"><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> Show deleted</label>
       </div>
+      <p className="photo-guide small" role="note"><strong>Photos:</strong> {PHOTO_GUIDE}</p>
       <p className="small soft">Fabric and Colour (comma-separated) feed the Fabric and Colour filters on the home page. Use the same words each time — the boxes suggest the ones already used. You can also fill them in Excel (Spreadsheet tab).</p>
       <TagLists products={data.products} />
       {list.map((p) => (

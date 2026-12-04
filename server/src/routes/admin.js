@@ -182,7 +182,10 @@ module.exports = function adminRoutes() {
 
   // ---------- photos ----------
   // Body: { data: "data:image/jpeg;base64,..." } (JPEG, PNG or WebP, up to 10 MB) or { remove: true }.
-  // Saved as WebP, longest side 1600 px, in UPLOADS_DIR. Old files are kept on disk (the change log points to them).
+  // Every product photo is saved the same size (owner, 4 Dec 2026): a square 1600 × 1600 px WebP, the shape of the
+  // website's tiles and product page. Admin's crop window sends it square already; anything else is cut to the
+  // centre square here, and small photos are enlarged. Old files are kept on disk (the change log points to them).
+  const PHOTO_SIZE = 1600;   // px, square
   async function savePhoto(dataUrl) {
     const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
     if (!m) throw Object.assign(new Error('Upload a JPEG, PNG or WebP photo.'), { status: 400 });
@@ -191,13 +194,13 @@ module.exports = function adminRoutes() {
     const sharp = require('sharp');
     let out;
     try {
-      out = await sharp(buf, { limitInputPixels: 60e6 }).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+      out = await sharp(buf, { limitInputPixels: 60e6 }).rotate().resize(PHOTO_SIZE, PHOTO_SIZE, { fit: 'cover', position: 'centre' }).webp({ quality: 82 }).toBuffer();
     } catch { throw Object.assign(new Error('That file is not a readable image.'), { status: 400 }); }
     const stem = `up-${Date.now().toString(36)}-${require('crypto').randomBytes(4).toString('hex')}`, name = `${stem}.webp`;
     const fsx = require('fs'), px = require('path');
     fsx.writeFileSync(px.join(config.uploadsDir, name), out);
     for (const w of [480, 960]) {   // smaller copies so phones download less
-      fsx.writeFileSync(px.join(config.uploadsDir, `${stem}-${w}.webp`), await sharp(out).resize(w, w, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer());
+      fsx.writeFileSync(px.join(config.uploadsDir, `${stem}-${w}.webp`), await sharp(out).resize(w, w).webp({ quality: 80 }).toBuffer());
     }
     return name;
   }
