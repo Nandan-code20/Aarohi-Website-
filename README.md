@@ -23,7 +23,7 @@ Not built yet: master spreadsheet sync; uploading a PDF as a product photo (imag
 3. Start it:
    - **Windows:** double-click `start.bat`.
    - **Mac / Linux:** open Terminal in the `aarohi-app` folder and run `sh start.sh`.
-4. Open **http://localhost:3000/aarohi** (the same path as on www.dsfindia.org/aarohi). The first start takes a few minutes (it downloads the libraries and builds the website).
+4. Open **http://localhost:3000/aarohi** (the same path as on aarohi.dsfindia.org ). The first start takes a few minutes (it downloads the libraries and builds the website).
 5. Keep that window open while you use the site. E-mail confirmation links and SMS codes are printed there until real e-mail and SMS are set up.
 
 To start again from an empty shop, stop the site and delete the folder `server/data` (this deletes accounts, enquiries and edits).
