@@ -1,3 +1,4 @@
+
 # Aarohi website — www.dsfindia.org/aarohi
 
 Aarohi runs next to DSF's WordPress site and answers every address under `/aarohi`. Going live: `docs/DEPLOYMENT.md`.
@@ -102,3 +103,7 @@ docs/DEPLOYMENT.md           how to put it on a VPS (nginx + Node 20), step by s
 deploy/                      VPS files: install.sh, update.sh (with automatic roll-back), backup.sh, run.sh,
                              aarohi.service (systemd), aarohi.env.example, nginx/ (subdomain or /aarohi path), aarohi.cron
 ```
+
+# Aarohi-Website-
+Developed a responsive e-commerce website for Dream School Foundation's Aarohi handmade collection, featuring dynamic product catalogues, WhatsApp/email enquiries, custom orders, and an admin dashboard for product, enquiry, and sales management, backed by a centralised database.
+0e761e8213963022da0d96b0f91ed3e4edeb3c35
