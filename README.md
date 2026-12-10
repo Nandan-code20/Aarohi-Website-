@@ -1,5 +1,5 @@
 
-# Aarohi website — www.dsfindia.org/aarohi
+# Aarohi website — aarohi.dsfindia.org
 
 Aarohi runs next to DSF's WordPress site and answers every address under `/aarohi`. Going live: `docs/DEPLOYMENT.md`.
 
